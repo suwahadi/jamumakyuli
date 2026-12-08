@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,6 +96,27 @@ class OrderPageManualTransferTest extends TestCase
             ->post(route('orders.payment-proof.store', $order), ['proof' => $this->fileWithBytes('a.pdf', '%PDF-1.4')])
             ->assertOk()
             ->assertSee('Unggah gambar JPG, PNG, atau WebP maksimal 5 MB.');
+    }
+
+    public function test_rejection_on_closed_order_is_visible(): void
+    {
+        $this->configureBankAccount('BCA', '1234567890', 'Yuli');
+        $cancelled = Order::factory()->transfer()->create(['status' => OrderStatus::CANCELLED]);
+        $paid = Order::factory()->transfer()->paid()->create();
+
+        $this->from(route('checkout.success', $cancelled))
+            ->followingRedirects()
+            ->post(route('orders.payment-proof.store', $cancelled), ['proof' => $this->realJpeg()])
+            ->assertOk()
+            ->assertSee('id="proof-error"', false)
+            ->assertSee('Bukti transfer tidak bisa diunggah untuk pesanan ini.')
+            ->assertSee('Jika Anda sudah transfer, hubungi kami via WhatsApp.');
+
+        $this->from(route('checkout.success', $paid))
+            ->followingRedirects()
+            ->post(route('orders.payment-proof.store', $paid), ['proof' => $this->realJpeg()])
+            ->assertOk()
+            ->assertSee('id="proof-error"', false);
     }
 
     public function test_success_flash_triggers_toast(): void

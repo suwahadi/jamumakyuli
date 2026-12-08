@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -72,6 +73,34 @@ class AdminManualTransferTest extends TestCase
         $this->assertSame(OrderStatus::PAID, $order->status);
         $this->assertNotNull($order->paid_at);
         Queue::assertPushed(SendBrevoEmail::class, fn (SendBrevoEmail $job): bool => $job->event === 'payment_paid');
+    }
+
+    public function test_stale_mark_paid_does_not_revive_cancelled_order(): void
+    {
+        $product = Product::factory()->inStock(5)->create();
+        $order = Order::factory()->transfer()->create();
+        $order->items()->create(['product_id' => $product->id, 'variant_id' => null, 'price' => 10000, 'quantity' => 2, 'total' => 20000]);
+
+        $page = Livewire::actingAs($this->admin())->test(self::ORDER_PAGE, ['order' => $order]);
+
+        app(OrderService::class)->cancel($order->fresh(), 'Sistem', onlyUnpaid: true);
+
+        $page->call('markPaid')->assertDispatched('toast-show');
+
+        $order->refresh();
+        $this->assertSame(OrderStatus::CANCELLED, $order->status);
+        $this->assertNull($order->paid_at);
+        $this->assertSame(7, $product->fresh()->stock);
+        Queue::assertNotPushed(SendBrevoEmail::class, fn (SendBrevoEmail $job): bool => $job->event === 'payment_paid');
+    }
+
+    public function test_mark_paid_keeps_shipped_order_shipped(): void
+    {
+        $order = Order::factory()->transfer()->create(['status' => OrderStatus::SHIPPED, 'paid_at' => now()->subDay()]);
+
+        app(OrderService::class)->markAsPaid($order, 'Admin');
+
+        $this->assertSame(OrderStatus::SHIPPED, $order->fresh()->status);
     }
 
     public function test_admin_cancels_awaiting_order_and_restores_stock(): void

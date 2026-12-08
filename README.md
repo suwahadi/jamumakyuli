@@ -88,6 +88,8 @@ MAIL_FROM_ADDRESS="no-reply@jamumakyuli.com"
 
 `MIDTRANS_SIGNATURE_SECRET_KEY` diambil dari Dashboard Midtrans > Settings > Access Keys. Sejak 28 Oktober 2026 Midtrans memakai kunci ini untuk menandatangani notifikasi pembayaran. Server Key tetap dipakai untuk memanggil API, dan tetap diterima sebagai cadangan saat memeriksa tanda tangan.
 
+Bukti transfer maksimal 5 MB dan 6000 piksel per sisi. Di server, set `upload_max_filesize` dan `post_max_size` minimal `8M`. Saat mengolah foto besar aplikasi menaikkan `memory_limit` sendiri; jika hosting melarang `ini_set`, set `memory_limit` minimal `256M`.
+
 Rekening tujuan (maksimal 5) dan kode unik diatur di Admin > Pengaturan > Pembayaran. Kode unik bisa dimatikan, dan rentangnya diatur dari minimal sampai maksimal (bawaan 1 sampai 999). Selama belum ada rekening, checkout ditahan dan pembeli diarahkan ke WhatsApp.
 
 Email pesanan dan reset kata sandi sama-sama dikirim lewat API Brevo dengan `BREVO_API_KEY`. IP server harus didaftarkan di Brevo (Security > Authorised IPs), kalau tidak Brevo menolak dengan status 401.

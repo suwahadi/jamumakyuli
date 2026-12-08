@@ -22,10 +22,15 @@ new #[Title('Detail Pesanan')] #[Layout('layouts::admin')] class extends Compone
 
     public function markPaid(OrderService $service): void
     {
-        $service->markAsPaid($this->order, auth()->user()?->name);
+        try {
+            $service->markAsPaid($this->order, auth()->user()?->name);
+            Flux::toast(variant: 'success', text: 'Pesanan ditandai lunas. Notifikasi pembayaran dikirim.');
+        } catch (BusinessRuleException $e) {
+            Flux::toast(variant: 'warning', text: $e->getMessage());
+        }
+
         $this->order->refresh();
         Flux::modal('confirm-paid')->close();
-        Flux::toast(variant: 'success', text: 'Pesanan ditandai lunas. Notifikasi pembayaran dikirim.');
     }
 
     public function markShipped(OrderService $service): void

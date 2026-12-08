@@ -181,18 +181,30 @@ class OrderService
 
     public function markAsPaid(Order $order, ?string $actor = null): Order
     {
-        if ($order->status === OrderStatus::PAID) {
-            return $order;
-        }
+        $closed = DB::transaction(function () use ($order): ?array {
+            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-        $closed = DB::transaction(function () use ($order): array {
-            $order->update([
+            if (in_array($locked->status, OrderStatus::berpenghasilan(), true)) {
+                return null;
+            }
+
+            if ($locked->status === OrderStatus::CANCELLED) {
+                throw new BusinessRuleException('Pesanan yang sudah dibatalkan tidak dapat ditandai lunas.');
+            }
+
+            $locked->update([
                 'status' => OrderStatus::PAID,
-                'paid_at' => $order->paid_at ?? now(),
+                'paid_at' => $locked->paid_at ?? now(),
             ]);
 
-            return $this->closeOpenAttempts($order);
+            return $this->closeOpenAttempts($locked);
         });
+
+        $order->refresh();
+
+        if ($closed === null) {
+            return $order;
+        }
 
         $this->cancelAtMidtrans($closed);
 

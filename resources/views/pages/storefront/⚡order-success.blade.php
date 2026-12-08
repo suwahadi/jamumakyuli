@@ -145,6 +145,22 @@ new #[Layout('layouts::storefront')] class extends Component
 
     <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_350px] lg:items-start">
         <div class="space-y-6">
+            @if ($proofError && ! $order->acceptsPaymentProof())
+                <div id="proof-error" role="alert" class="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200 sm:p-5">
+                    <p class="font-semibold">{{ $proofError }}</p>
+                    @if ($order->status === \App\Enums\OrderStatus::CANCELLED)
+                        <p class="mt-1">{{ __('Jika Anda sudah transfer, hubungi kami via WhatsApp.') }}</p>
+                        @if ($waBatal = wa_href(\App\Support\WhatsAppMessage::orderConfirmation($order)))
+                            <a href="{{ $waBatal }}" target="_blank" rel="noopener"
+                               class="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#0E7C6F] px-6 font-display text-sm font-bold tracking-wide text-white transition hover:brightness-95 sm:w-auto">
+                                <svg class="h-[18px] w-[18px] fill-current" aria-hidden="true"><use href="#i-wa"/></svg>
+                                {{ __('Hubungi via WhatsApp') }}
+                            </a>
+                        @endif
+                    @endif
+                </div>
+            @endif
+
             @if ($isPaid)
                 <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-500/25 dark:bg-emerald-500/10 sm:p-6">
                     <div class="flex items-center gap-4">

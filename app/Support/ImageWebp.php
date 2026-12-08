@@ -12,6 +12,10 @@ use RuntimeException;
 
 final class ImageWebp
 {
+    private const BYTES_PER_PIXEL = 5;
+
+    private const MEMORY_HEADROOM = 32 * 1024 * 1024;
+
     public static function store(
         UploadedFile $file,
         string $folder = 'products',
@@ -26,24 +30,17 @@ final class ImageWebp
         }
 
         $info = @getimagesize($realPath);
+        $type = $info[2] ?? null;
 
-        $src = match ($info['2'] ?? null) {
-            IMAGETYPE_JPEG => imagecreatefromjpeg($realPath),
-            IMAGETYPE_PNG => imagecreatefrompng($realPath),
-            IMAGETYPE_WEBP => imagecreatefromwebp($realPath),
-            IMAGETYPE_GIF => imagecreatefromgif($realPath),
-            default => throw new RuntimeException('Format gambar tidak didukung. Gunakan JPG, PNG, atau WebP.'),
-        };
-
-        if ($src === false) {
-            throw new RuntimeException('Gagal memproses gambar.');
+        if (! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) {
+            throw new RuntimeException('Format gambar tidak didukung. Gunakan JPG, PNG, atau WebP.');
         }
+
+        self::ensureMemoryFor((int) $info[0], (int) $info[1]);
+
+        $src = self::decode($type, $realPath);
 
         imagepalettetotruecolor($src);
-
-        if (($info[2] ?? null) === IMAGETYPE_JPEG) {
-            $src = self::applyExifOrientation($src, $realPath);
-        }
 
         $width = imagesx($src);
         $height = imagesy($src);
@@ -59,6 +56,10 @@ final class ImageWebp
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
         imagedestroy($src);
 
+        if ($type === IMAGETYPE_JPEG) {
+            $dst = self::applyExifOrientation($dst, $realPath);
+        }
+
         ob_start();
         imagewebp($dst, null, $quality);
         $binary = (string) ob_get_clean();
@@ -73,6 +74,63 @@ final class ImageWebp
         $disk->put($path, $binary);
 
         return $path;
+    }
+
+    private static function decode(int $type, string $path): GdImage
+    {
+        set_error_handler(static function (): never {
+            throw new RuntimeException('Gagal memproses gambar.');
+        });
+
+        try {
+            $image = match ($type) {
+                IMAGETYPE_JPEG => imagecreatefromjpeg($path),
+                IMAGETYPE_PNG => imagecreatefrompng($path),
+                IMAGETYPE_WEBP => imagecreatefromwebp($path),
+                IMAGETYPE_GIF => imagecreatefromgif($path),
+            };
+        } finally {
+            restore_error_handler();
+        }
+
+        if (! $image instanceof GdImage) {
+            throw new RuntimeException('Gagal memproses gambar.');
+        }
+
+        return $image;
+    }
+
+    private static function ensureMemoryFor(int $width, int $height): void
+    {
+        $limit = self::memoryLimitBytes();
+
+        if ($limit < 0) {
+            return;
+        }
+
+        $needed = memory_get_usage() + $width * $height * self::BYTES_PER_PIXEL + self::MEMORY_HEADROOM;
+
+        if ($needed > $limit) {
+            @ini_set('memory_limit', (string) $needed);
+        }
+    }
+
+    private static function memoryLimitBytes(): int
+    {
+        $value = trim((string) ini_get('memory_limit'));
+
+        if ($value === '' || $value === '-1') {
+            return -1;
+        }
+
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
     }
 
     private static function applyExifOrientation(GdImage $image, string $path): GdImage

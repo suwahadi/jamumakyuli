@@ -8,6 +8,7 @@ use App\Enums\OrderActivityType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Models\Order;
+use App\Support\ImageWebp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -157,14 +158,66 @@ class PaymentProofUploadTest extends TestCase
         $this->assertSame(1500, $height);
     }
 
+    public function test_undecodable_image_returns_inline_error(): void
+    {
+        $order = Order::factory()->transfer()->create();
+
+        $this->upload($order, $this->pngHeaderOnly(100, 100))
+            ->assertRedirect(route('checkout.success', $order))
+            ->assertSessionHasErrorsIn('paymentProof', ['proof' => 'File tidak dikenali sebagai gambar yang aman.']);
+
+        $this->assertSame([], $this->storedProofs());
+        $this->assertSame(OrderStatus::PENDING, $order->fresh()->status);
+    }
+
+    public function test_rotated_large_photo_stays_within_memory_budget(): void
+    {
+        $file = $this->jpegWithExifOrientation(6000, 4000, 6);
+
+        gc_collect_cycles();
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+
+        $path = ImageWebp::store($file, 'payment-proofs', 2000, 80, 'local');
+
+        $peakDelta = memory_get_peak_usage() - $before;
+        $this->assertLessThan(150 * 1024 * 1024, $peakDelta);
+
+        [$width, $height] = getimagesizefromstring(Storage::disk('local')->get($path));
+        $this->assertSame(1333, $width);
+        $this->assertSame(2000, $height);
+    }
+
+    public function test_raises_memory_limit_for_large_photo(): void
+    {
+        $file = $this->jpegWithExifOrientation(6000, 4000, 6);
+        $original = ini_get('memory_limit');
+
+        try {
+            ini_set('memory_limit', (string) (memory_get_usage(true) + 64 * 1024 * 1024));
+
+            $path = ImageWebp::store($file, 'payment-proofs', 2000, 80, 'local');
+
+            Storage::disk('local')->assertExists($path);
+        } finally {
+            ini_set('memory_limit', $original);
+        }
+    }
+
     public function test_jpeg_exif_orientation_is_applied(): void
     {
         $order = Order::factory()->transfer()->create();
 
         $this->upload($order, $this->jpegWithExifOrientation(200, 100, 6))->assertSessionHasNoErrors();
 
-        [$width, $height] = getimagesizefromstring(Storage::disk('local')->get($order->fresh()->payment_proof_path));
+        $stored = Storage::disk('local')->get($order->fresh()->payment_proof_path);
+        [$width, $height] = getimagesizefromstring($stored);
         $this->assertSame(100, $width);
         $this->assertSame(200, $height);
+
+        $image = imagecreatefromstring($stored);
+        $redAt = fn (int $x, int $y): int => (imagecolorat($image, $x, $y) >> 16) & 0xFF;
+        $this->assertGreaterThan(200, $redAt(75, 25));
+        $this->assertLessThan(120, $redAt(25, 25));
     }
 }
