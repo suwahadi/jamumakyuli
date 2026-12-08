@@ -52,7 +52,7 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
     public function addPhotos(TestimonialService $service): void
     {
         $this->validate([
-            'photos' => ['required', 'array', 'min:1', 'max:20'],
+            'photos' => ['required', 'array', 'min:1', 'max:'.Testimonial::MAX_ITEMS],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ], attributes: [
             'photos' => 'foto',
@@ -177,7 +177,8 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
 <div>
     <div class="mb-6 flex items-center gap-3">
         <h1 class="font-display text-2xl font-bold tracking-tight text-brand-dark dark:text-zinc-100 sm:text-[28px]">Testimoni</h1>
-        <span class="inline-flex items-center gap-1.5 rounded-md bg-brand-green/10 px-2.5 py-1 text-xs font-semibold text-brand-green">{{ $this->activeCount }} aktif</span>
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-brand-green/10 px-2.5 py-1 text-xs font-semibold text-brand-green">{{ $this->testimonials->total() }} / {{ Testimonial::MAX_ITEMS }}</span>
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600 dark:bg-zinc-800 dark:text-zinc-300">{{ $this->activeCount }} aktif</span>
     </div>
 
     <div class="mb-6 rounded-xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">

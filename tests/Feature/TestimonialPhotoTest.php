@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Exceptions\BusinessRuleException;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Services\TestimonialService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -173,18 +175,66 @@ class TestimonialPhotoTest extends TestCase
         Storage::disk('public')->assertMissing('testimonials/a.webp');
     }
 
-    public function test_no_item_limit(): void
+    private function seedTestimonials(int $count): void
     {
-        for ($i = 1; $i <= 12; $i++) {
+        for ($i = 1; $i <= $count; $i++) {
             Testimonial::query()->create(['image' => "testimonials/{$i}.webp", 'sort_order' => $i]);
         }
+    }
+
+    public function test_upload_fills_remaining_slots_up_to_twelve(): void
+    {
+        $this->seedTestimonials(10);
+
+        $this->adminPage()
+            ->set('photos', [$this->photo('a.jpg'), $this->photo('b.jpg')])
+            ->call('addPhotos')
+            ->assertHasNoErrors();
+
+        $this->assertSame(12, Testimonial::query()->count());
+    }
+
+    public function test_upload_beyond_twelve_is_rejected_entirely(): void
+    {
+        $this->seedTestimonials(11);
+
+        $page = $this->adminPage()
+            ->set('photos', [$this->photo('a.jpg'), $this->photo('b.jpg')])
+            ->call('addPhotos')
+            ->assertHasErrors('photos');
+
+        $page->assertSee('Maksimal 12 testimoni. Sisa slot 1.');
+        $this->assertSame(11, Testimonial::query()->count());
+        $this->assertSame([], Storage::disk('public')->allFiles('testimonials'));
+    }
+
+    public function test_upload_when_full_asks_to_delete_first(): void
+    {
+        $this->seedTestimonials(12);
 
         $this->adminPage()
             ->set('photos', [$this->photo()])
             ->call('addPhotos')
-            ->assertHasNoErrors();
+            ->assertHasErrors('photos')
+            ->assertSee('Maksimal 12 testimoni. Hapus salah satu dahulu.');
 
-        $this->assertSame(13, Testimonial::query()->count());
+        $this->assertSame(12, Testimonial::query()->count());
+    }
+
+    public function test_service_enforces_limit(): void
+    {
+        $this->seedTestimonials(12);
+
+        $this->expectException(BusinessRuleException::class);
+
+        app(TestimonialService::class)->createFromPhotos([$this->photo()]);
+    }
+
+    public function test_admin_badge_shows_count_against_limit(): void
+    {
+        $this->seedTestimonials(3);
+
+        $this->adminPage()->assertSee('3 / 12');
     }
 
     public function test_upload_form_does_not_shadow_livewire_upload_api(): void
@@ -255,8 +305,7 @@ class TestimonialPhotoTest extends TestCase
         $this->adminPage()
             ->assertSee('Rina')
             ->assertSee('Nonaktif')
-            ->assertSeeHtml('wire:click="toggleActive(')
-            ->assertDontSee('/ 12');
+            ->assertSeeHtml('wire:click="toggleActive(');
     }
 
     public function test_home_shows_only_active_in_sort_order(): void

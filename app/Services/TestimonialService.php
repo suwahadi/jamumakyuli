@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\BusinessRuleException;
 use App\Models\Testimonial;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -16,6 +17,8 @@ class TestimonialService
 
     public function createFromPhotos(array $photos): Collection
     {
+        $this->ensureCapacityFor(count($photos));
+
         $paths = [];
 
         try {
@@ -24,6 +27,7 @@ class TestimonialService
             }
 
             return DB::transaction(function () use ($paths): Collection {
+                $this->ensureCapacityFor(count($paths), lock: true);
                 $sortOrder = (int) Testimonial::query()->max('sort_order');
                 $created = collect();
 
@@ -44,6 +48,20 @@ class TestimonialService
 
             throw $exception;
         }
+    }
+
+    private function ensureCapacityFor(int $incoming, bool $lock = false): void
+    {
+        $existing = Testimonial::query()->when($lock, fn ($query) => $query->lockForUpdate())->count();
+        $remaining = Testimonial::MAX_ITEMS - $existing;
+
+        if ($incoming <= $remaining) {
+            return;
+        }
+
+        throw new BusinessRuleException($remaining > 0
+            ? 'Maksimal '.Testimonial::MAX_ITEMS.' testimoni. Sisa slot '.$remaining.'.'
+            : 'Maksimal '.Testimonial::MAX_ITEMS.' testimoni. Hapus salah satu dahulu.');
     }
 
     public function update(Testimonial $testimonial, array $data, ?UploadedFile $photo = null): Testimonial
