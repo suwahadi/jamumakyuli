@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Models\Order;
 use App\Services\ShippingService;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -44,6 +45,22 @@ class OrderFactory extends Factory
             'grand_total' => $subtotal + $shippingCost,
             'status' => OrderStatus::PENDING,
         ];
+    }
+
+    public function transfer(): static
+    {
+        return $this->state(fn (): array => [
+            'payment_method' => PaymentMethod::TRANSFER,
+        ]);
+    }
+
+    public function awaitingVerification(): static
+    {
+        return $this->transfer()->state(fn (): array => [
+            'status' => OrderStatus::AWAITING_VERIFICATION,
+            'payment_proof_path' => 'payment-proofs/contoh.webp',
+            'payment_proof_uploaded_at' => now(),
+        ]);
     }
 
     public function paid(): static

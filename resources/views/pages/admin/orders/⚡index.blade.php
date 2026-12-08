@@ -75,6 +75,7 @@ new #[Title('Pesanan')] #[Layout('layouts::admin')] class extends Component {
     {
         return match ($status) {
             OrderStatus::PENDING => ['Menunggu', 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400', 'bg-amber-500'],
+            OrderStatus::AWAITING_VERIFICATION => ['Verifikasi', 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', 'bg-indigo-500'],
             OrderStatus::PAID, OrderStatus::SHIPPED, OrderStatus::DELIVERED => ['Lunas', 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400', 'bg-emerald-500'],
             OrderStatus::CANCELLED => ['Gagal', 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400', 'bg-rose-500'],
         };

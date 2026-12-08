@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentAttemptStatus;
+use App\Enums\PaymentMethod;
 use App\Services\ShippingService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,23 +39,30 @@ class Order extends Model
         'shipping_etd',
         'tracking_number',
         'shipping_cost',
+        'unique_code',
         'total_weight',
         'subtotal',
         'grand_total',
         'status',
+        'payment_method',
         'active_payment_attempt_id',
         'paid_at',
+        'payment_proof_path',
+        'payment_proof_uploaded_at',
     ];
 
     protected function casts(): array
     {
         return [
             'status' => OrderStatus::class,
+            'payment_method' => PaymentMethod::class,
+            'unique_code' => 'integer',
             'shipping_cost' => 'integer',
             'total_weight' => 'integer',
             'subtotal' => 'integer',
             'grand_total' => 'integer',
             'paid_at' => 'datetime',
+            'payment_proof_uploaded_at' => 'datetime',
         ];
     }
 
@@ -102,8 +111,42 @@ class Order extends Model
         return $this->hasMany(PaymentAttempt::class);
     }
 
+    public function usesManualTransfer(): bool
+    {
+        if ($this->payment_method === PaymentMethod::TRANSFER) {
+            return true;
+        }
+
+        return $this->status === OrderStatus::PENDING && ! midtrans_enabled();
+    }
+
+    public function acceptsPaymentProof(): bool
+    {
+        return $this->usesManualTransfer()
+            && in_array($this->status, [OrderStatus::PENDING, OrderStatus::AWAITING_VERIFICATION], true);
+    }
+
+    public function hasPaymentProof(): bool
+    {
+        return filled($this->payment_proof_path);
+    }
+
+    public function paymentDueAt(): CarbonInterface
+    {
+        return $this->created_at->copy()->addMinutes(order_expiry_minutes());
+    }
+
+    public function amountBeforeUniqueCode(): int
+    {
+        return (int) $this->grand_total - (int) $this->unique_code;
+    }
+
     public function paymentMethodLabel(): string
     {
+        if ($this->payment_method === PaymentMethod::TRANSFER) {
+            return PaymentMethod::TRANSFER->label();
+        }
+
         $attempts = $this->paymentAttempts->sortByDesc('id');
         $attempt = $attempts->firstWhere('status', PaymentAttemptStatus::PAID) ?? $attempts->first();
 

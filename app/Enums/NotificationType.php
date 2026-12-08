@@ -9,6 +9,7 @@ enum NotificationType: string
     case ORDER_CREATED = 'order_created';
     case ORDER_PAID = 'order_paid';
     case PAYMENT_ALERT = 'payment_alert';
+    case PAYMENT_PROOF = 'payment_proof';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum NotificationType: string
             self::ORDER_CREATED => 'Pesanan Baru',
             self::ORDER_PAID => 'Pembayaran Diterima',
             self::PAYMENT_ALERT => 'Peringatan Pembayaran',
+            self::PAYMENT_PROOF => 'Bukti Transfer Masuk',
         };
     }
 
@@ -25,6 +27,7 @@ enum NotificationType: string
             self::ORDER_CREATED => 'bell',
             self::ORDER_PAID => 'check-circle',
             self::PAYMENT_ALERT => 'exclamation-triangle',
+            self::PAYMENT_PROOF => 'arrow-up-tray',
         };
     }
 
@@ -34,6 +37,7 @@ enum NotificationType: string
             self::ORDER_CREATED => 'amber',
             self::ORDER_PAID => 'emerald',
             self::PAYMENT_ALERT => 'red',
+            self::PAYMENT_PROOF => 'indigo',
         };
     }
 }

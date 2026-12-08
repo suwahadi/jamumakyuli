@@ -32,6 +32,7 @@ new #[Layout('layouts::storefront')] class extends Component
             OrderStatus::DELIVERED => __('Pesanan Diterima'),
             OrderStatus::CANCELLED => __('Pesanan Dibatalkan'),
             OrderStatus::PENDING => __('Selesaikan Pembayaran'),
+            OrderStatus::AWAITING_VERIFICATION => __('Menunggu Verifikasi'),
         };
     }
 

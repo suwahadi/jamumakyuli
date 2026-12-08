@@ -8,6 +8,7 @@ enum OrderActivityType: string
 {
     case CREATED = 'dibuat';
     case PAYMENT_STARTED = 'pembayaran_dimulai';
+    case PAYMENT_PROOF_UPLOADED = 'bukti_transfer';
     case PAID = 'lunas';
     case SHIPPED = 'dikirim';
     case DELIVERED = 'selesai';
@@ -19,6 +20,7 @@ enum OrderActivityType: string
         return match ($this) {
             self::CREATED => 'Pesanan Dibuat',
             self::PAYMENT_STARTED => 'Pembayaran Dimulai',
+            self::PAYMENT_PROOF_UPLOADED => 'Bukti Transfer Diunggah',
             self::PAID => 'Pembayaran Diterima',
             self::SHIPPED => 'Pesanan Dikirim',
             self::DELIVERED => 'Pesanan Diterima',
@@ -32,6 +34,7 @@ enum OrderActivityType: string
         return match ($this) {
             self::CREATED => 'slate',
             self::PAYMENT_STARTED => 'amber',
+            self::PAYMENT_PROOF_UPLOADED => 'indigo',
             self::PAID => 'emerald',
             self::SHIPPED => 'sky',
             self::DELIVERED => 'teal',
@@ -45,6 +48,7 @@ enum OrderActivityType: string
         return match ($this) {
             self::CREATED => 'shopping-bag',
             self::PAYMENT_STARTED => 'credit-card',
+            self::PAYMENT_PROOF_UPLOADED => 'arrow-up-tray',
             self::PAID => 'check-circle',
             self::SHIPPED => 'truck',
             self::DELIVERED => 'check-badge',
