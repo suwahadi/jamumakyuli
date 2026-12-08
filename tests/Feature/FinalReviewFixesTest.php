@@ -95,6 +95,7 @@ class FinalReviewFixesTest extends TestCase
 
     public function test_cancel_closes_open_attempt_at_midtrans(): void
     {
+        config(['storefront.payment.midtrans' => true]);
         Http::fake(['*/v2/*/cancel' => Http::response(['status_code' => '200'], 200)]);
         [$order] = $this->pendingOrderWithStock();
         $attempt = $this->openAttempt($order);
@@ -107,6 +108,7 @@ class FinalReviewFixesTest extends TestCase
 
     public function test_manual_mark_paid_closes_open_attempt_at_midtrans(): void
     {
+        config(['storefront.payment.midtrans' => true]);
         Http::fake(['*/v2/*/cancel' => Http::response(['status_code' => '200'], 200)]);
         [$order] = $this->pendingOrderWithStock();
         $attempt = $this->openAttempt($order);

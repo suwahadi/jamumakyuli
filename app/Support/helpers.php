@@ -22,6 +22,13 @@ if (! function_exists('order_expiry_minutes')) {
     }
 }
 
+if (! function_exists('midtrans_enabled')) {
+    function midtrans_enabled(): bool
+    {
+        return (bool) config('storefront.payment.midtrans', false);
+    }
+}
+
 if (! function_exists('phone_intl_digits')) {
     function phone_intl_digits(?string $number): string
     {

@@ -3,6 +3,7 @@
 use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\Payment\MidtransNotificationController;
 use App\Http\Controllers\Payment\PaymentRedirectController;
+use App\Http\Middleware\EnsureMidtransEnabled;
 use App\Models\Order;
 use App\Models\Page;
 use Illuminate\Support\Facades\Route;
@@ -22,10 +23,11 @@ Route::livewire('/order/{order:uuid}', 'pages::storefront.order-success')->name(
 Route::get('/order/{order:uuid}/invoice', OrderInvoiceController::class)->name('orders.invoice');
 
 Route::post('/payments/midtrans/notification', MidtransNotificationController::class)
-    ->middleware('throttle:120,1')
+    ->middleware([EnsureMidtransEnabled::class, 'throttle:120,1'])
     ->name('payments.midtrans.notification');
 
 Route::get('/payments/midtrans/finish', [PaymentRedirectController::class, 'finish'])
+    ->middleware(EnsureMidtransEnabled::class)
     ->name('payments.midtrans.finish');
 
 if (! app()->isProduction()) {

@@ -15,6 +15,13 @@ class MidtransSignatureVerifierTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['storefront.payment.midtrans' => true]);
+    }
+
     private function payload(string $key): array
     {
         $payload = [

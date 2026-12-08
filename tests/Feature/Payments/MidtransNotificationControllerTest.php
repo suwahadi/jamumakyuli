@@ -22,6 +22,7 @@ class MidtransNotificationControllerTest extends TestCase
         parent::setUp();
 
         config([
+            'storefront.payment.midtrans' => true,
             'services.midtrans.server_key' => 'test-server-key',
             'services.midtrans.is_production' => false,
         ]);

@@ -9,4 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('orders:cancel-unpaid')->everyFifteenMinutes()->withoutOverlapping();
-Schedule::command('payments:midtrans:reconcile')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('payments:midtrans:reconcile')->everyTenMinutes()->withoutOverlapping()->when(fn (): bool => midtrans_enabled());

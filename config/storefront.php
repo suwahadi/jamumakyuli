@@ -13,6 +13,11 @@ return [
         'product_variants' => true,
     ],
 
+    'payment' => [
+
+        'midtrans' => (bool) env('MIDTRANS_ENABLED', false),
+    ],
+
     'disabled_pages' => [
         'admin.reports.sales',
         'admin.stock-opname.index',

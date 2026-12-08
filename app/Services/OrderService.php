@@ -305,6 +305,10 @@ class OrderService
 
     private function cancelAtMidtrans(array $midtransOrderIds): void
     {
+        if (! midtrans_enabled()) {
+            return;
+        }
+
         foreach ($midtransOrderIds as $id) {
             rescue(fn () => $this->midtrans->cancel($id), report: false);
         }
