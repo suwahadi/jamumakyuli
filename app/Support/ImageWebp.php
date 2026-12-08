@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -40,6 +41,10 @@ final class ImageWebp
 
         imagepalettetotruecolor($src);
 
+        if (($info[2] ?? null) === IMAGETYPE_JPEG) {
+            $src = self::applyExifOrientation($src, $realPath);
+        }
+
         $width = imagesx($src);
         $height = imagesy($src);
         $scale = min(1.0, $maxSide / max($width, $height));
@@ -68,6 +73,35 @@ final class ImageWebp
         $disk->put($path, $binary);
 
         return $path;
+    }
+
+    private static function applyExifOrientation(GdImage $image, string $path): GdImage
+    {
+        if (! function_exists('exif_read_data')) {
+            return $image;
+        }
+
+        $exif = @exif_read_data($path);
+        $angle = match ((int) (is_array($exif) ? ($exif['Orientation'] ?? 1) : 1)) {
+            3 => 180,
+            6 => 270,
+            8 => 90,
+            default => 0,
+        };
+
+        if ($angle === 0) {
+            return $image;
+        }
+
+        $rotated = imagerotate($image, $angle, 0);
+
+        if ($rotated === false) {
+            return $image;
+        }
+
+        imagedestroy($image);
+
+        return $rotated;
     }
 
     public static function delete(?string $path, string $diskName = 'public'): void

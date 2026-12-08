@@ -3,6 +3,7 @@
 use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\Payment\MidtransNotificationController;
 use App\Http\Controllers\Payment\PaymentRedirectController;
+use App\Http\Controllers\PaymentProofController;
 use App\Http\Middleware\EnsureMidtransEnabled;
 use App\Models\Order;
 use App\Models\Page;
@@ -21,6 +22,10 @@ Route::livewire('/kontak', 'pages::storefront.kontak')->name('kontak');
 Route::livewire('/categories', 'pages::storefront.categories')->name('categories');
 Route::livewire('/order/{order:uuid}', 'pages::storefront.order-success')->name('checkout.success');
 Route::get('/order/{order:uuid}/invoice', OrderInvoiceController::class)->name('orders.invoice');
+Route::post('/order/{order:uuid}/payment-proof', [PaymentProofController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('orders.payment-proof.store');
+Route::get('/order/{order:uuid}/payment-proof', [PaymentProofController::class, 'show'])->name('orders.payment-proof.show');
 
 Route::post('/payments/midtrans/notification', MidtransNotificationController::class)
     ->middleware([EnsureMidtransEnabled::class, 'throttle:120,1'])

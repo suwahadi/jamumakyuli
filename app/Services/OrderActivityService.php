@@ -51,6 +51,16 @@ class OrderActivityService
         );
     }
 
+    public function paymentProofUploaded(Order $order, bool $replaced): void
+    {
+        $this->log(
+            $order,
+            OrderActivityType::PAYMENT_PROOF_UPLOADED,
+            $order->customer_name,
+            $replaced ? 'Bukti transfer diganti.' : 'Bukti transfer diunggah.',
+        );
+    }
+
     public function paid(Order $order, ?string $actor = null): void
     {
         $this->log(

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\LabelPengirimanController;
 use App\Http\Controllers\Admin\TransferController;
+use App\Http\Controllers\PaymentProofController;
 use App\Http\Middleware\BlockDisabledPages;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,7 @@ Route::middleware(['auth', 'admin', BlockDisabledPages::class])->prefix('admin')
     Route::livewire('orders', 'pages::admin.orders.index')->name('orders.index');
     Route::livewire('orders/{order:order_number}', 'pages::admin.orders.show')->name('orders.show');
     Route::get('orders/{order:order_number}/label', LabelPengirimanController::class)->name('orders.label');
+    Route::get('orders/{order:order_number}/payment-proof', [PaymentProofController::class, 'show'])->name('orders.payment-proof');
 
     Route::livewire('products', 'pages::admin.products.index')->name('products.index');
     Route::livewire('products/create', 'pages::admin.products.form')->name('products.create');
