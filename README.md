@@ -14,7 +14,7 @@ Toko online **Jamu Mak Yuli**: ramuan rempah kering untuk ikhtiar program hamil 
 - Katalog dengan pencarian, filter kategori dan harga, serta halaman detail produk dengan sisa stok. Produk yang habis berlabel "Habis".
 - Keranjang dan wishlist.
 - Checkout dengan alamat bertingkat (provinsi, kota, kecamatan, kelurahan) dan ongkir JNE atau J&T.
-- Pembayaran lewat Midtrans.
+- Pembayaran transfer bank dengan kode unik. Pembeli mengunggah bukti transfer di halaman pesanan, lalu admin memverifikasi dan menandai lunas. Midtrans siap dinyalakan kembali lewat `.env`.
 - Konfirmasi pesanan via WhatsApp, lacak pesanan, dan invoice.
 - Halaman Tentang Kami, FAQ, kebijakan, dan syarat reseller.
 - Akun pelanggan: riwayat pesanan, notifikasi, wishlist, dan passkey. Checkout juga bisa tanpa akun.
@@ -22,6 +22,7 @@ Toko online **Jamu Mak Yuli**: ramuan rempah kering untuk ikhtiar program hamil 
 **Panel admin**
 - Produk, kategori, pesanan (resi manual, label pengiriman thermal, invoice PDF), slide, testimoni, halaman, pengaturan, dan pengguna.
 - Gambar yang diunggah otomatis dikompres ke WebP.
+- Bukti transfer diperiksa ketat (hanya JPG, PNG, WebP asli, tanpa kode tersisip), disimpan privat sebagai WebP, dan hanya bisa dibuka pembeli dan admin.
 
 **Sedang dinonaktifkan**
 - Stok opname, impor dan ekspor Excel, serta laporan penjualan. Halamannya dimatikan lewat `disabled_pages` di `config/storefront.php` dan membalas 404.
@@ -34,7 +35,7 @@ Toko online **Jamu Mak Yuli**: ramuan rempah kering untuk ikhtiar program hamil 
 | Backend | Laravel 13, PHP 8.3 |
 | Frontend | Livewire 4, Flux UI 2, Alpine.js, Tailwind CSS 4, Vite |
 | Database | MySQL |
-| Pembayaran | Midtrans Snap |
+| Pembayaran | Transfer bank manual (Midtrans Snap bisa dinyalakan) |
 | Ongkir | RajaOngkir (Komerce) |
 | Email | Brevo |
 | Test | PHPUnit |
@@ -63,6 +64,7 @@ Akun admin hasil seeder untuk lokal: `admin@jamumakyuli.com` / `password`. Ganti
 ## Konfigurasi `.env`
 
 ```env
+MIDTRANS_ENABLED=false
 MIDTRANS_IS_PRODUCTION=false
 MIDTRANS_MERCHANT_ID=
 MIDTRANS_CLIENT_KEY=
@@ -82,7 +84,11 @@ MAIL_MAILER=brevo
 MAIL_FROM_ADDRESS="no-reply@jamumakyuli.com"
 ```
 
+`MIDTRANS_ENABLED` menyalakan pembayaran Midtrans. Selama bernilai `false`, rute Midtrans membalas 404, rekonsiliasi terjadwal tidak berjalan, dan pesanan baru memakai transfer bank.
+
 `MIDTRANS_SIGNATURE_SECRET_KEY` diambil dari Dashboard Midtrans > Settings > Access Keys. Sejak 28 Oktober 2026 Midtrans memakai kunci ini untuk menandatangani notifikasi pembayaran. Server Key tetap dipakai untuk memanggil API, dan tetap diterima sebagai cadangan saat memeriksa tanda tangan.
+
+Rekening tujuan (maksimal 5) dan kode unik diatur di Admin > Pengaturan > Pembayaran. Kode unik bisa dimatikan, dan rentangnya diatur dari minimal sampai maksimal (bawaan 1 sampai 999). Selama belum ada rekening, checkout ditahan dan pembeli diarahkan ke WhatsApp.
 
 Email pesanan dan reset kata sandi sama-sama dikirim lewat API Brevo dengan `BREVO_API_KEY`. IP server harus didaftarkan di Brevo (Security > Authorised IPs), kalau tidak Brevo menolak dengan status 401.
 
