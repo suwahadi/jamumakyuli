@@ -126,6 +126,29 @@ new #[Title('Detail Pesanan')] #[Layout('layouts::admin')] class extends Compone
 
     <div class="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div class="space-y-6">
+            @if ($order->hasPaymentProof())
+                <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                    <div class="border-b border-gray-100 px-5 py-4 dark:border-zinc-800"><h2 class="font-display text-base font-semibold tracking-tight text-brand-dark dark:text-zinc-100">Bukti Transfer</h2></div>
+                    <div class="flex flex-col gap-5 p-5 sm:flex-row sm:items-start">
+                        <a href="{{ route('admin.orders.payment-proof', $order->order_number) }}" target="_blank" rel="noopener" class="block shrink-0" aria-label="Buka bukti transfer (tab baru)">
+                            <img src="{{ route('admin.orders.payment-proof', $order->order_number) }}" alt="Bukti transfer {{ $order->order_number }}" class="max-h-80 w-full rounded-lg border border-gray-200 bg-gray-50 object-contain dark:border-zinc-700 dark:bg-zinc-800 sm:w-64">
+                        </a>
+                        <div class="space-y-3 text-sm">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-zinc-400">Total harus masuk</p>
+                                <p class="mt-0.5 font-mono text-xl font-bold text-brand-green">{{ rupiah($order->grand_total) }}</p>
+                            </div>
+                            @if ($order->unique_code > 0)
+                                <p class="text-gray-700 dark:text-zinc-200">Kode unik {{ $order->unique_code }}</p>
+                            @endif
+                            @if ($order->payment_proof_uploaded_at)
+                                <p class="text-xs text-gray-500 dark:text-zinc-400">Diunggah {{ tanggal_id($order->payment_proof_uploaded_at) }}</p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                 <div class="border-b border-gray-100 px-5 py-4 dark:border-zinc-800"><h2 class="font-display text-base font-semibold tracking-tight text-brand-dark dark:text-zinc-100">Item Pesanan</h2></div>
                 <div class="divide-y divide-gray-100 px-5 dark:divide-zinc-800">
@@ -263,6 +286,9 @@ new #[Title('Detail Pesanan')] #[Layout('layouts::admin')] class extends Compone
                 <div class="space-y-1.5 px-5 py-4 text-sm">
                     <div class="flex justify-between"><span class="text-gray-500 dark:text-zinc-400">Subtotal</span><span class="font-mono text-brand-dark dark:text-zinc-100">{{ rupiah($order->subtotal) }}</span></div>
                     <div class="flex justify-between"><span class="text-gray-500 dark:text-zinc-400">Ongkos Kirim ({{ $order->shippingCourierName() }})</span><span class="font-mono text-brand-dark dark:text-zinc-100">{{ rupiah($order->shipping_cost) }}</span></div>
+                    @if ($order->unique_code > 0)
+                        <div class="flex justify-between"><span class="text-gray-500 dark:text-zinc-400">Kode Unik</span><span class="font-mono text-brand-dark dark:text-zinc-100">{{ rupiah($order->unique_code) }}</span></div>
+                    @endif
                     <div class="flex justify-between border-t border-gray-200 pt-2.5 text-base font-extrabold dark:border-zinc-800"><span class="text-brand-dark dark:text-zinc-100">Total</span><span class="font-mono text-brand-green">{{ rupiah($order->grand_total) }}</span></div>
                 </div>
 

@@ -1,4 +1,4 @@
-@if ($order->status === \App\Enums\OrderStatus::PENDING)
+@if (in_array($order->status, [\App\Enums\OrderStatus::PENDING, \App\Enums\OrderStatus::AWAITING_VERIFICATION], true))
     <flux:modal.trigger name="confirm-paid">
         <flux:button variant="primary" class="w-full cursor-pointer">Tandai Lunas</flux:button>
     </flux:modal.trigger>

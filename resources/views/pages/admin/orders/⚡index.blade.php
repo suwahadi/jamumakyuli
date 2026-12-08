@@ -55,6 +55,12 @@ new #[Title('Pesanan')] #[Layout('layouts::admin')] class extends Component {
     }
 
     #[Computed]
+    public function awaitingVerificationCount(): int
+    {
+        return Order::query()->where('status', OrderStatus::AWAITING_VERIFICATION)->count();
+    }
+
+    #[Computed]
     public function pesananLunas(): int
     {
         return Order::query()->whereIn('status', OrderStatus::berpenghasilan())->count();
@@ -87,9 +93,10 @@ new #[Title('Pesanan')] #[Layout('layouts::admin')] class extends Component {
         <h1 class="font-display text-2xl font-bold tracking-tight text-brand-dark dark:text-zinc-100 sm:text-[28px]">Pesanan</h1>
     </div>
 
-    <section class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <x-admin.summary-card label="Total Pesanan" :value="$this->totalPesanan" icon="shopping-bag" tone="bg-brand-green/10 text-brand-green" />
+    <section class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+        <x-admin.summary-card label="Total Pesanan" :value="$this->totalPesanan" icon="shopping-bag" tone="bg-brand-green/10 text-brand-green" class="col-span-2 xl:col-span-1" />
         <x-admin.summary-card label="Menunggu Pembayaran" :value="$this->menungguPembayaran" icon="clock" tone="bg-brand-turmeric/15 text-brand-turmeric-ink" />
+        <x-admin.summary-card label="Menunggu Verifikasi" :value="$this->awaitingVerificationCount" icon="scan-line" tone="bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400" />
         <x-admin.summary-card label="Lunas" :value="$this->pesananLunas" icon="check-circle-2" tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400" />
         <x-admin.summary-card label="Dibatalkan" :value="$this->pesananDibatalkan" icon="x-circle" tone="bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-zinc-400" />
     </section>
