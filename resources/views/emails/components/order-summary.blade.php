@@ -43,6 +43,12 @@
                     <td style="padding:2px 0;">Ongkos Kirim ({{ $order->shippingCourierName() }})</td>
                     <td align="right" style="padding:2px 0; font-family:Arial,Helvetica,sans-serif; font-variant-numeric:tabular-nums; color:{{ $ink }};">{{ rupiah($order->shipping_cost) }}</td>
                 </tr>
+                @if ($order->unique_code > 0)
+                    <tr>
+                        <td style="padding:2px 0;">Kode Unik</td>
+                        <td align="right" style="padding:2px 0; font-family:Arial,Helvetica,sans-serif; font-variant-numeric:tabular-nums; color:{{ $ink }};">{{ rupiah($order->unique_code) }}</td>
+                    </tr>
+                @endif
                 <tr>
                     <td style="padding:9px 0 0; border-top:1px solid {{ $line }}; font-size:16px; font-weight:800; color:{{ $ink }};">Total</td>
                     <td align="right" style="padding:9px 0 0; border-top:1px solid {{ $line }}; font-size:16px; font-weight:800; font-family:Arial,Helvetica,sans-serif; font-variant-numeric:tabular-nums; color:{{ $accent }};">{{ rupiah($order->grand_total) }}</td>

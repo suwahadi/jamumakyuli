@@ -403,6 +403,12 @@ new #[Layout('layouts::storefront')] class extends Component
                         <span class="text-ink/60 dark:text-zinc-400">{{ __('Ongkos Kirim') }} <span class="text-ink/60 dark:text-zinc-400">({{ $order->shippingCourierName() }})</span></span>
                         <span class="notranslate font-medium text-ink dark:text-zinc-100">{{ rupiah($order->shipping_cost) }}</span>
                     </div>
+                    @if ($order->unique_code > 0)
+                        <div class="flex justify-between">
+                            <span class="text-ink/60 dark:text-zinc-400">{{ __('Kode Unik') }}</span>
+                            <span class="notranslate font-medium text-ink dark:text-zinc-100">{{ rupiah($order->unique_code) }}</span>
+                        </div>
+                    @endif
                     <div class="mt-1 flex items-center justify-between border-t border-line pt-3 dark:border-zinc-800">
                         <span class="text-base font-bold text-ink dark:text-zinc-100">{{ __('Total') }}</span>
                         <span class="notranslate text-price text-xl text-brand-green">{{ rupiah($order->grand_total) }}</span>

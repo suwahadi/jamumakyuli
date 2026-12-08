@@ -150,6 +150,12 @@
                     <td class="py-1 text-zinc-600">{{ __('Ongkos kirim') }} ({{ $order->shippingCourierName() }})</td>
                     <td class="notranslate whitespace-nowrap py-1 pl-6 text-right tabular-nums">{{ rupiah($order->shipping_cost) }}</td>
                 </tr>
+                @if ($order->unique_code > 0)
+                    <tr>
+                        <td class="py-1 text-zinc-600">{{ __('Kode Unik') }}</td>
+                        <td class="notranslate whitespace-nowrap py-1 pl-6 text-right tabular-nums">{{ rupiah($order->unique_code) }}</td>
+                    </tr>
+                @endif
                 <tr class="border-t-2 border-ink text-base font-extrabold">
                     <td class="pt-2.5">{{ $lunas ? __('Total dibayar') : __('Total tagihan') }}</td>
                     <td class="notranslate whitespace-nowrap pl-6 pt-2.5 text-right tabular-nums text-brand-green">{{ rupiah($order->grand_total) }}</td>

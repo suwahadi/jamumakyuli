@@ -87,6 +87,7 @@ class OrderEmailRenderTest extends TestCase
 
     public function test_all_order_emails_render_with_jamu_brand(): void
     {
+        config(['storefront.payment.midtrans' => true]);
         SettingService::set('site_name', 'Jamu Mak Yuli');
         $order = $this->order();
 
