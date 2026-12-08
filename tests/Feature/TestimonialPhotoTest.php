@@ -41,7 +41,7 @@ class TestimonialPhotoTest extends TestCase
 
         $this->adminPage()
             ->set('photos', [$this->photo('a.jpg'), $this->photo('b.png'), $this->photo('c.jpg')])
-            ->call('upload')
+            ->call('addPhotos')
             ->assertHasNoErrors();
 
         $created = Testimonial::query()->whereKeyNot($existing->id)->orderBy('id')->get();
@@ -63,7 +63,7 @@ class TestimonialPhotoTest extends TestCase
     {
         $this->adminPage()
             ->set('photos', [$this->photo('a.jpg'), $this->photo('b.jpg'), UploadedFile::fake()->create('c.pdf', 20, 'application/pdf')])
-            ->call('upload')
+            ->call('addPhotos')
             ->assertHasErrors('photos.2');
 
         $this->assertSame(0, Testimonial::query()->count());
@@ -73,7 +73,7 @@ class TestimonialPhotoTest extends TestCase
     public function test_photo_required_on_create(): void
     {
         $this->adminPage()
-            ->call('upload')
+            ->call('addPhotos')
             ->assertHasErrors('photos');
 
         $this->assertSame(0, Testimonial::query()->count());
@@ -181,10 +181,17 @@ class TestimonialPhotoTest extends TestCase
 
         $this->adminPage()
             ->set('photos', [$this->photo()])
-            ->call('upload')
+            ->call('addPhotos')
             ->assertHasNoErrors();
 
         $this->assertSame(13, Testimonial::query()->count());
+    }
+
+    public function test_upload_form_does_not_shadow_livewire_upload_api(): void
+    {
+        $this->adminPage()
+            ->assertSeeHtml('wire:submit="addPhotos"')
+            ->assertDontSeeHtml('wire:submit="upload"');
     }
 
     public function test_admin_list_shows_status_and_order(): void

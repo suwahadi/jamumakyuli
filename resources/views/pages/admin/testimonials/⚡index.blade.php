@@ -49,7 +49,7 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
         return Testimonial::query()->where('is_active', true)->count();
     }
 
-    public function upload(TestimonialService $service): void
+    public function addPhotos(TestimonialService $service): void
     {
         $this->validate([
             'photos' => ['required', 'array', 'min:1', 'max:20'],
@@ -184,7 +184,7 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
         <div class="border-b border-gray-100 px-5 py-4 dark:border-zinc-800 sm:px-6">
             <h2 class="font-display text-base font-semibold tracking-tight text-brand-dark dark:text-zinc-100">Tambah Testimoni</h2>
         </div>
-        <form wire:submit="upload" class="space-y-5 p-5 sm:p-6">
+        <form wire:submit="addPhotos" class="space-y-5 p-5 sm:p-6">
             @if ($photos)
                 <div class="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
                     @foreach ($photos as $index => $upload)
@@ -207,7 +207,7 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
                 <flux:error name="photos" />
             </div>
 
-            <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" wire:loading.attr="disabled" wire:target="photos, upload"><span wire:loading.remove wire:target="upload">Unggah</span><span wire:loading wire:target="upload">Memproses...</span></flux:button>
+            <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" wire:loading.attr="disabled" wire:target="photos, addPhotos"><span wire:loading.remove wire:target="addPhotos">Unggah</span><span wire:loading wire:target="addPhotos">Memproses...</span></flux:button>
         </form>
     </div>
 
@@ -236,12 +236,7 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
                                 @endif
                             </td>
                             <td class="max-w-md px-3 py-3.5">
-                                <p class="font-semibold text-gray-800 dark:text-zinc-100">
-                                    {{ $testimonial->name ?: '-' }}
-                                    @if ($testimonial->role)
-                                        <span class="font-normal text-gray-500 dark:text-zinc-400">, {{ $testimonial->role }}</span>
-                                    @endif
-                                </p>
+                                <p class="font-semibold text-gray-800 dark:text-zinc-100">{{ $testimonial->name ?: '-' }}@if ($testimonial->role)<span class="font-normal text-gray-500 dark:text-zinc-400">, {{ $testimonial->role }}</span>@endif</p>
                                 @if ($testimonial->rating)
                                     <p class="mt-0.5 text-xs font-bold text-brand-green">{{ str_repeat('★', $testimonial->rating).str_repeat('☆', 5 - $testimonial->rating) }}</p>
                                 @endif
