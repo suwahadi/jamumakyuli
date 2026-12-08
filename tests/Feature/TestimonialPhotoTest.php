@@ -194,6 +194,60 @@ class TestimonialPhotoTest extends TestCase
             ->assertDontSeeHtml('wire:submit="upload"');
     }
 
+    public function test_bulk_upload_error_is_shown_once_per_file(): void
+    {
+        $page = $this->adminPage()
+            ->set('photos', [$this->photo('a.jpg'), UploadedFile::fake()->create('b.pdf', 20, 'application/pdf')])
+            ->call('addPhotos')
+            ->assertHasErrors('photos.1');
+
+        $message = $page->errors()->first('photos.1');
+
+        $this->assertSame(1, substr_count($page->html(), e($message)));
+    }
+
+    public function test_missing_photos_error_is_shown_once(): void
+    {
+        $page = $this->adminPage()
+            ->call('addPhotos')
+            ->assertHasErrors('photos');
+
+        $this->assertSame(1, substr_count($page->html(), e($page->errors()->first('photos'))));
+    }
+
+    public function test_edit_shows_photo_error_inline(): void
+    {
+        $testimonial = Testimonial::query()->create(['image' => 'testimonials/a.webp', 'sort_order' => 1]);
+
+        $page = $this->adminPage()
+            ->call('edit', $testimonial->id)
+            ->set('photo', UploadedFile::fake()->image('besar.jpg')->size(5000))
+            ->call('save')
+            ->assertHasErrors('photo');
+
+        $page->assertSee($page->errors()->first('photo'));
+        $this->assertSame('testimonials/a.webp', $testimonial->fresh()->image);
+    }
+
+    public function test_edit_with_non_image_file_shows_error_without_crashing(): void
+    {
+        $testimonial = Testimonial::query()->create(['image' => 'testimonials/a.webp', 'sort_order' => 1]);
+
+        $page = $this->adminPage()
+            ->call('edit', $testimonial->id)
+            ->set('photo', UploadedFile::fake()->create('dokumen.pdf', 20, 'application/pdf'))
+            ->call('save')
+            ->assertHasErrors('photo');
+
+        $page->assertSee($page->errors()->first('photo'));
+    }
+
+    public function test_save_waits_for_photo_upload(): void
+    {
+        $this->adminPage()
+            ->assertSeeHtml('wire:target="photo, save"');
+    }
+
     public function test_admin_list_shows_status_and_order(): void
     {
         Testimonial::query()->create(['name' => 'Rina', 'content' => 'Mantap.', 'image' => 'testimonials/a.webp', 'sort_order' => 3, 'is_active' => false]);

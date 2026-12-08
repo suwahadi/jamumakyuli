@@ -152,8 +152,9 @@ class SeederSafetyTest extends TestCase
         );
         $this->assertSame(3, Slide::query()->count());
         $this->assertSame(0, Testimonial::query()->count());
-        $this->assertSame(250000, Product::query()->where('sku', 'JMY-PROMIL-GEMOY')->value('original_price'));
-        $this->assertSame(70000, Product::query()->where('sku', 'JMY-TEMULAWAK')->value('original_price'));
+        $this->assertSame(260000, Product::query()->where('sku', 'JMY-PROMIL-GEMOY')->value('original_price'));
+        $this->assertSame(85000, Product::query()->where('sku', 'JMY-TEMULAWAK')->value('original_price'));
+        $this->assertSame(85000, Product::query()->where('slug', 'jamu-jsr')->value('original_price'));
         $this->assertSame(2, Product::query()->whereHas('category', fn ($q) => $q->where('slug', Category::PROMIL_SLUG))->count());
         $this->assertSame('Jamu Mak Yuli', setting('site_name'));
         $this->assertSame('082322436090', setting('site_whatsapp'));

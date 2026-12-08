@@ -13,7 +13,7 @@ Toko online **Jamu Mak Yuli**: ramuan rempah kering untuk ikhtiar program hamil 
 - Beranda dengan slider, sorotan Paket Promil, dan katalog ramuan rempah.
 - Katalog dengan pencarian, filter kategori dan harga, serta halaman detail produk dengan sisa stok. Produk yang habis berlabel "Habis".
 - Keranjang dan wishlist.
-- Checkout dengan alamat bertingkat (provinsi, kota, kecamatan, kelurahan) dan ongkir JNE atau J&T.
+- Checkout dengan alamat bertingkat (provinsi, kota, kecamatan, kelurahan) dan ongkir J&T.
 - Pembayaran transfer bank dengan kode unik. Pembeli mengunggah bukti transfer di halaman pesanan, lalu admin memverifikasi dan menandai lunas. Midtrans siap dinyalakan kembali lewat `.env`.
 - Konfirmasi pesanan via WhatsApp, lacak pesanan, dan invoice.
 - Halaman Tentang Kami, FAQ, kebijakan, dan syarat reseller.

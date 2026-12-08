@@ -202,9 +202,8 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
             @endif
 
             <div>
-                <flux:input type="file" wire:model="photos" label="Foto testimoni" multiple accept="image/jpeg,image/png,image/webp" />
+                <flux:input type="file" wire:model="photos" label="Foto testimoni" error:deep="false" multiple accept="image/jpeg,image/png,image/webp" />
                 <p wire:loading wire:target="photos" class="mt-1 text-xs text-primary">Mengunggah foto…</p>
-                <flux:error name="photos" />
             </div>
 
             <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" wire:loading.attr="disabled" wire:target="photos, addPhotos"><span wire:loading.remove wire:target="addPhotos">Unggah</span><span wire:loading wire:target="addPhotos">Memproses...</span></flux:button>
@@ -278,17 +277,14 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
         <form wire:submit="save" class="space-y-5">
             <flux:heading size="lg">Ubah Testimoni</flux:heading>
 
-            @php $preview = $photo?->temporaryUrl() ?? ($existingImage ? Storage::disk('public')->url($existingImage) : null); @endphp
+            @php $preview = $photo?->isPreviewable() ? $photo->temporaryUrl() : ($existingImage ? Storage::disk('public')->url($existingImage) : null); @endphp
             <div>
-                <flux:label>Foto</flux:label>
                 @if ($preview)
-                    <div class="mt-2 w-32 overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700">
+                    <div class="mb-3 w-32 overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700">
                         <img src="{{ $preview }}" alt="Pratinjau foto testimoni" class="aspect-[3/4] w-full object-cover" />
                     </div>
                 @endif
-                <div class="mt-2">
-                    <flux:input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" />
-                </div>
+                <flux:input type="file" wire:model="photo" label="Foto" accept="image/jpeg,image/png,image/webp" />
                 <p wire:loading wire:target="photo" class="mt-1 text-xs text-primary">Mengunggah foto…</p>
             </div>
 
@@ -313,7 +309,7 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
 
             <div class="grid grid-cols-2 gap-2">
                 <flux:modal.close><flux:button type="button" variant="outline" class="w-full cursor-pointer">Batal</flux:button></flux:modal.close>
-                <flux:button type="submit" variant="primary" :loading="false" class="w-full cursor-pointer"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
+                <flux:button type="submit" variant="primary" :loading="false" class="w-full cursor-pointer" wire:loading.attr="disabled" wire:target="photo, save"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
             </div>
         </form>
     </flux:modal>
