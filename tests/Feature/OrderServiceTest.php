@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Variant;
 use App\Services\OrderService;
+use App\Services\SettingService;
 use App\Services\ShippingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -26,6 +27,7 @@ class OrderServiceTest extends TestCase
     {
         parent::setUp();
         $this->fakeShippingQuote();
+        SettingService::set('unique_code_enabled', '0');
         $this->service = app(OrderService::class);
     }
 
@@ -79,7 +81,7 @@ class OrderServiceTest extends TestCase
 
         $this->assertSame($first->id, $second->id);
         $this->assertSame(1, Order::count());
-        $this->assertSame(8, $product->fresh()->stock); // stok hanya terpotong sekali
+        $this->assertSame(8, $product->fresh()->stock);
     }
 
     public function test_pembatalan_mengembalikan_stok(): void
@@ -133,7 +135,6 @@ class OrderServiceTest extends TestCase
 
     public function test_checkout_produk_bervarian_memotong_stok_varian(): void
     {
-        // Harga/stok produk berbeda dari varian agar terbukti varian yang dipakai.
         $product = $this->product(['stock' => 0, 'original_price' => 999999]);
         $variant = Variant::factory()->create([
             'product_id' => $product->id,
@@ -148,9 +149,9 @@ class OrderServiceTest extends TestCase
 
         $order = $this->service->checkout($payload, 'key-variant');
 
-        $this->assertSame(7, $variant->fresh()->stock);      // stok varian terpotong
-        $this->assertSame(0, $product->fresh()->stock);      // stok produk tak tersentuh
-        $this->assertSame(100000, $order->items->first()->price); // snapshot harga varian
+        $this->assertSame(7, $variant->fresh()->stock);
+        $this->assertSame(0, $product->fresh()->stock);
+        $this->assertSame(100000, $order->items->first()->price);
         $this->assertSame($variant->id, $order->items->first()->variant_id);
     }
 
@@ -162,7 +163,6 @@ class OrderServiceTest extends TestCase
         $this->expectException(BusinessRuleException::class);
         $this->expectExceptionMessage('pilih varian');
 
-        // Payload tanpa variant_id untuk produk bervarian.
         $this->service->checkout($this->payload($product, 1), 'key-novariant');
     }
 
@@ -184,7 +184,7 @@ class OrderServiceTest extends TestCase
         $this->assertSame(7, $variant->fresh()->stock);
 
         $this->service->cancel($order);
-        $this->assertSame(10, $variant->fresh()->stock); // stok varian kembali
+        $this->assertSame(10, $variant->fresh()->stock);
     }
 
     public function test_grand_total_is_subtotal_plus_shipping_without_unique_code(): void
@@ -241,7 +241,7 @@ class OrderServiceTest extends TestCase
         $payload = $this->payload($product, 1);
         $payload['shipping']['destination_id'] = 44401;
         $payload['shipping']['service'] = 'REG';
-        $payload['shipping']['cost'] = 0; // client mencoba gratis
+        $payload['shipping']['cost'] = 0;
 
         $order = app(OrderService::class)->checkout($payload, 'key-ongkir-palsu');
 

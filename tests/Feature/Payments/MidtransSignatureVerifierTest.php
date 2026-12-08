@@ -8,9 +8,6 @@ use App\Services\Payments\Midtrans\MidtransSignatureVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Midtrans sejak 28 Okt 2026: signature_key notifikasi dihitung dengan Signature Secret Key
-// (Settings > Access Keys), bukan Server Key. Server Key tetap diterima sebagai cadangan
-// untuk akun lama dan masa rotasi kunci. Sumber: https://docs.midtrans.com/docs/access-keys
 class MidtransSignatureVerifierTest extends TestCase
 {
     use RefreshDatabase;

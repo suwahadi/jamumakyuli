@@ -4,8 +4,10 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Order;
 use App\Services\CartService;
 use App\Services\OrderService;
+use App\Services\Payments\ManualTransferSettings;
 use App\Services\Payments\Midtrans\MidtransPaymentAttemptService;
 use App\Services\ShippingService;
+use App\Support\WhatsAppMessage;
 use Flux\Flux;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -192,6 +194,18 @@ new #[Layout('layouts::storefront')] class extends Component {
     }
 
     #[Computed]
+    public function transferUnavailable(): bool
+    {
+        return ! midtrans_enabled() && ! app(ManualTransferSettings::class)->hasBankAccounts();
+    }
+
+    #[Computed]
+    public function uniqueCodeApplies(): bool
+    {
+        return ! midtrans_enabled() && app(ManualTransferSettings::class)->uniqueCodeEnabled();
+    }
+
+    #[Computed]
     public function shippingOptions(): array
     {
         if ($this->courier === '') {
@@ -274,6 +288,12 @@ new #[Layout('layouts::storefront')] class extends Component {
             throw $e;
         }
 
+        if ($this->transferUnavailable) {
+            $this->dispatch('checkout-invalid');
+
+            return;
+        }
+
         $payload = [
             'customer' => [
                 'name' => $validated['customer_name'],
@@ -311,6 +331,12 @@ new #[Layout('layouts::storefront')] class extends Component {
 
         $cart->clear();
         $this->dispatch('cart-updated');
+
+        if (! midtrans_enabled()) {
+            $this->redirectRoute('checkout.success', ['order' => $order->uuid], navigate: false);
+
+            return;
+        }
 
         try {
             $attempt = app(MidtransPaymentAttemptService::class)->createOrReuseActiveAttempt($order);
@@ -536,6 +562,14 @@ new #[Layout('layouts::storefront')] class extends Component {
                 @error('cart')
                     <p class="rounded-md bg-sale/10 px-3 py-2 text-sm font-medium text-sale" role="alert">{{ $message }}</p>
                 @enderror
+                @if ($this->transferUnavailable)
+                    <div data-checkout-error class="rounded-md bg-sale/10 px-3 py-2 text-sm font-medium text-sale" role="alert">
+                        {{ __('Pembayaran transfer belum tersedia. Hubungi kami via WhatsApp.') }}
+                        @if ($waTransfer = wa_href(WhatsAppMessage::general()))
+                            <a href="{{ $waTransfer }}" target="_blank" rel="noopener" class="underline">{{ __('Chat WhatsApp') }}</a>
+                        @endif
+                    </div>
+                @endif
                 <div class="flex justify-between"><span class="text-body-2 dark:text-zinc-300">{{ __('Subtotal') }}</span><span class="notranslate font-semibold text-ink dark:text-zinc-100">{{ rupiah($this->subtotal) }}</span></div>
                 <div class="flex justify-between">
                     <span class="text-body-2 dark:text-zinc-300">{{ __('Ongkos Kirim') }}</span>
@@ -547,14 +581,20 @@ new #[Layout('layouts::storefront')] class extends Component {
                         <span wire:key="ongkir-ajakan-memuat" wire:loading wire:target="selectShipping" class="text-body-2 dark:text-zinc-400">{{ __('Menghitung ongkir...') }}</span>
                     @endif
                 </div>
+                @unless (midtrans_enabled())
+                    <div class="flex justify-between"><span class="text-body-2 dark:text-zinc-300">{{ __('Pembayaran') }}</span><span class="font-semibold text-ink dark:text-zinc-100">{{ __('Transfer Bank') }}</span></div>
+                @endunless
                 <div class="flex justify-between border-t border-line pt-2 text-base font-bold dark:border-zinc-800">
                     <span class="text-ink dark:text-zinc-100">{{ __('Total') }}</span>
                     <span class="notranslate text-price text-primary">{{ rupiah($this->grandTotal()) }}</span>
                 </div>
+                @if ($this->uniqueCodeApplies)
+                    <p class="text-xs text-body-2 dark:text-zinc-400">{{ __('Kode unik ditambahkan pada total transfer.') }}</p>
+                @endif
             </div>
 
             <div class="hidden lg:block">
-                <x-btn type="submit" variant="primary" class="w-full" :disabled="$this->payBlocked" wire:loading.attr="disabled" wire:target="placeOrder">
+                <x-btn type="submit" variant="primary" class="w-full" :disabled="$this->payBlocked || $this->transferUnavailable" wire:loading.attr="disabled" wire:target="placeOrder">
                     <span wire:loading.remove wire:target="placeOrder">{{ __('Buat Pesanan') }}</span>
                     <span wire:loading wire:target="placeOrder">{{ __('Memproses...') }}</span>
                 </x-btn>
@@ -566,7 +606,7 @@ new #[Layout('layouts::storefront')] class extends Component {
                 <p class="mb-1 text-[11px] leading-none text-gray-500 dark:text-zinc-400">{{ __('Total') }}</p>
                 <p class="notranslate font-display text-lg font-bold leading-none text-brand-dark dark:text-zinc-100">{{ rupiah($this->grandTotal()) }}</p>
             </div>
-            <x-btn type="submit" variant="primary" class="h-11 flex-1" :disabled="$this->payBlocked" wire:loading.attr="disabled" wire:target="placeOrder">
+            <x-btn type="submit" variant="primary" class="h-11 flex-1" :disabled="$this->payBlocked || $this->transferUnavailable" wire:loading.attr="disabled" wire:target="placeOrder">
                 <span wire:loading.remove wire:target="placeOrder">{{ __('Buat Pesanan') }}</span>
                 <span wire:loading wire:target="placeOrder">{{ __('Memproses...') }}</span>
             </x-btn>

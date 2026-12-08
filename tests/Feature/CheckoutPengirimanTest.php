@@ -36,10 +36,6 @@ class CheckoutPengirimanTest extends TestCase
         return $product;
     }
 
-    /**
-     * Menelusuri rantai wilayah mock: JAWA TENGAH > KARANGANYAR > MOJOGEDANG
-     * > MUNGGUR (17641).
-     */
     private function pilihWilayahLengkap(): Testable
     {
         return Livewire::test('pages::storefront.checkout')
@@ -71,9 +67,6 @@ class CheckoutPengirimanTest extends TestCase
             ->assertSee('Pilih Kurir');
     }
 
-    // Mengganti provinsi harus mengosongkan seluruh tingkat di bawahnya beserta
-    // tujuan, kalau tidak ongkir bisa terhitung untuk kelurahan yang sudah tidak
-    // relevan dengan provinsi baru.
     public function test_mengganti_provinsi_mengosongkan_tingkat_di_bawahnya(): void
     {
         $this->seedCart();
@@ -87,9 +80,6 @@ class CheckoutPengirimanTest extends TestCase
             ->assertSet('destinationLabel', null);
     }
 
-    // Opsi placeholder di <select> bernilai string kosong (bukan disabled) agar
-    // browser tidak otomatis menampilkan opsi pertama saat state masih null.
-    // Livewire harus memetakan "" ke null dan tetap menjalankan reset berjenjang.
     public function test_memilih_placeholder_kosong_mengosongkan_provinsi_dan_turunannya(): void
     {
         $this->seedCart();
@@ -114,10 +104,6 @@ class CheckoutPengirimanTest extends TestCase
             ->assertSet('destinationId', null);
     }
 
-    // Permintaan klien: layanan yang sudah dipilih (mis. JNE REG) harus lepas dan
-    // ongkirnya dihitung ulang begitu wilayah diganti. Sejak 2026-10-07 kurirnya
-    // ikut dilepas: ketersediaan kurir berbeda per alamat, jadi pelanggan memilih
-    // ulang setelah alamat baru lengkap.
     public function test_mengganti_wilayah_melepas_kurir_layanan_dan_mengosongkan_ongkir(): void
     {
         $this->seedCart();
@@ -139,8 +125,6 @@ class CheckoutPengirimanTest extends TestCase
             ->assertSet('destinationId', null);
     }
 
-    // Sejak 2026-10-07 kurir ikut dilepas saat kelurahan berganti; setelah kurir
-    // dipilih ulang, layanannya dihitung untuk tujuan yang baru.
     public function test_layanan_dihitung_ulang_untuk_kelurahan_baru_setelah_kurir_dipilih_ulang(): void
     {
         $this->seedCart();
@@ -225,11 +209,10 @@ class CheckoutPengirimanTest extends TestCase
             ->assertHasErrors(['shipping_service' => 'required']);
     }
 
-    // Kolom wilayah pada orders selama ini selalu kosong karena pencarian bebas
-    // hanya tahu ID kelurahan. Rantai berjenjang mengisi ketiganya.
     public function test_pesanan_menyimpan_provinsi_kota_dan_kelurahan(): void
     {
         $this->seedCart();
+        $this->configureBankAccount();
 
         $this->pilihWilayahLengkap()
             ->set('customer_name', 'Budi')

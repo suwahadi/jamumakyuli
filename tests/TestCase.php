@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Services\SettingService;
 use App\Services\ShippingService;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
@@ -16,6 +17,13 @@ abstract class TestCase extends BaseTestCase
         Http::preventStrayRequests();
     }
 
+    protected function configureBankAccount(string $bank = 'BCA', string $number = '1234567890', string $holder = 'Yuli'): void
+    {
+        SettingService::set('bank_accounts', json_encode([
+            ['bank' => $bank, 'number' => $number, 'holder' => $holder],
+        ]));
+    }
+
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {
@@ -23,10 +31,6 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
-    /**
-     * Kunci ongkir ke nilai tetap agar test yang tidak menguji pengiriman
-     * tidak terpengaruh berat produk yang diacak factory.
-     */
     protected function fakeShippingQuote(int $cost = 20000): void
     {
         $this->partialMock(ShippingService::class, function ($mock) use ($cost): void {

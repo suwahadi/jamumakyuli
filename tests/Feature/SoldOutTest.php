@@ -86,6 +86,7 @@ class SoldOutTest extends TestCase
         $product->update(['stock' => 0]);
 
         $this->get(route('cart.index'))->assertOk()->assertSee('Habis');
+        $this->configureBankAccount();
 
         Livewire::test('pages::storefront.checkout')
             ->set('customer_name', 'Siti')->set('customer_email', 'siti@test.local')->set('customer_phone', '081234567890')

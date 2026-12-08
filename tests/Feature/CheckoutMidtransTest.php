@@ -24,6 +24,7 @@ class CheckoutMidtransTest extends TestCase
     private function seedCart(): Product
     {
         config([
+            'storefront.payment.midtrans' => true,
             'services.midtrans.server_key' => 'test-server-key',
             'services.midtrans.client_key' => 'test-client-key',
             'services.midtrans.is_production' => false,

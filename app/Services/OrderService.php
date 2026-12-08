@@ -6,11 +6,13 @@ namespace App\Services;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentAttemptStatus;
+use App\Enums\PaymentMethod;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Variant;
 use App\Services\Payments\Midtrans\MidtransClient;
+use App\Services\Payments\UniqueCodeGenerator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,6 +23,7 @@ class OrderService
         private readonly OrderActivityService $activities,
         private readonly ShippingService $shippingService,
         private readonly MidtransClient $midtrans,
+        private readonly UniqueCodeGenerator $uniqueCodes,
     ) {}
 
     public function checkout(array $payload, string $idempotencyKey): Order
@@ -38,9 +41,13 @@ class OrderService
                 return $existing;
             }
 
-            return DB::transaction(function () use ($payload, $idempotencyKey): Order {
-                return $this->persistOrder($payload, $idempotencyKey);
-            });
+            $persist = fn (): Order => DB::transaction(fn (): Order => $this->persistOrder($payload, $idempotencyKey));
+
+            if (midtrans_enabled()) {
+                return $persist();
+            }
+
+            return Cache::lock('unique-code', 15)->block(10, $persist);
         });
     }
 
@@ -126,7 +133,8 @@ class OrderService
         );
 
         $shippingCost = $quote['cost'];
-        $grandTotal = $subtotal + $shippingCost;
+        $uniqueCode = $this->uniqueCodes->generate();
+        $grandTotal = $subtotal + $shippingCost + $uniqueCode;
 
         $customer = $payload['customer'] ?? [];
 
@@ -149,10 +157,12 @@ class OrderService
             'shipping_service_label' => $quote['service_label'],
             'shipping_etd' => $quote['etd'],
             'shipping_cost' => $shippingCost,
+            'unique_code' => $uniqueCode,
             'total_weight' => $totalWeight,
             'subtotal' => $subtotal,
             'grand_total' => $grandTotal,
             'status' => OrderStatus::PENDING,
+            'payment_method' => midtrans_enabled() ? PaymentMethod::MIDTRANS : PaymentMethod::TRANSFER,
         ]);
 
         $this->persistLineItems($order, $lineRows);

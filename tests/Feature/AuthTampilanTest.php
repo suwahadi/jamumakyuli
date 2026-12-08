@@ -8,16 +8,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * Halaman auth dulu memaksa tema terang tanpa skrip tema, tetapi kelas dark
- * tetap terbawa saat datang lewat wire:navigate dari toko yang gelap. Label
- * Flux lalu berubah putih di atas kartu putih dan hilang.
- */
 class AuthTampilanTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @return array<string, array{string, string}> */
     public static function halaman(): array
     {
         return [
@@ -27,7 +21,6 @@ class AuthTampilanTest extends TestCase
         ];
     }
 
-    /** @return array<string, array{string}> */
     public static function rute(): array
     {
         return array_map(fn (array $baris): array => [$baris[0]], self::halaman());
