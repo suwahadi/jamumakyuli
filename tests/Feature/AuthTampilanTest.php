@@ -27,6 +27,12 @@ class AuthTampilanTest extends TestCase
         ];
     }
 
+    /** @return array<string, array{string}> */
+    public static function rute(): array
+    {
+        return array_map(fn (array $baris): array => [$baris[0]], self::halaman());
+    }
+
     #[DataProvider('halaman')]
     public function test_halaman_auth_tanpa_subjudul(string $rute, string $judul): void
     {
@@ -38,7 +44,7 @@ class AuthTampilanTest extends TestCase
             ->assertDontSee('Masukkan email Anda untuk menerima tautan atur ulang kata sandi');
     }
 
-    #[DataProvider('halaman')]
+    #[DataProvider('rute')]
     public function test_halaman_auth_mengikuti_tema_dan_punya_permukaan_gelap(string $rute): void
     {
         $this->get(route($rute))
@@ -48,7 +54,7 @@ class AuthTampilanTest extends TestCase
             ->assertSee('dark:bg-zinc-900', false);
     }
 
-    #[DataProvider('halaman')]
+    #[DataProvider('rute')]
     public function test_header_wordmark_berlatar_foto_rempah_dengan_lapisan_gelap(string $rute): void
     {
         $this->get(route($rute))
