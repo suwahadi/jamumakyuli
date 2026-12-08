@@ -3,9 +3,11 @@
 use App\Enums\OrderStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Order;
+use App\Services\Payments\ManualTransferSettings;
 use App\Services\Payments\Midtrans\MidtransPaymentAttemptService;
 use Flux\Flux;
 use Illuminate\View\View;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -13,10 +15,29 @@ new #[Layout('layouts::storefront')] class extends Component
 {
     public Order $order;
 
+    public ?string $proofError = null;
+
     public function mount(Order $order): void
     {
         $this->order = $order->load('items.product', 'items.variant', 'activePaymentAttempt');
+        $this->proofError = session('errors')?->getBag('paymentProof')->first('proof') ?: null;
+
+        if (session('payment_proof_uploaded')) {
+            Flux::toast(variant: 'success', text: __('Bukti transfer terkirim. Kami segera memverifikasinya.'));
+        }
+
         $this->syncPayment();
+    }
+
+    #[Computed]
+    public function bankAccounts(): array
+    {
+        return app(ManualTransferSettings::class)->bankAccounts();
+    }
+
+    private function paysWithMidtrans(): bool
+    {
+        return midtrans_enabled() && ! $this->order->usesManualTransfer();
     }
 
     public function rendering(View $view): void
@@ -38,6 +59,10 @@ new #[Layout('layouts::storefront')] class extends Component
 
     public function syncPayment(): void
     {
+        if (! $this->paysWithMidtrans()) {
+            return;
+        }
+
         rescue(fn () => app(MidtransPaymentAttemptService::class)->syncActiveAttempt($this->order), report: false);
 
         $this->order->refresh()->load('items.product', 'items.variant', 'activePaymentAttempt');
@@ -45,6 +70,10 @@ new #[Layout('layouts::storefront')] class extends Component
 
     public function retryPayment(): void
     {
+        if (! $this->paysWithMidtrans()) {
+            return;
+        }
+
         try {
             $attempt = app(MidtransPaymentAttemptService::class)->createOrReuseActiveAttempt($this->order);
         } catch (BusinessRuleException $e) {
@@ -162,6 +191,105 @@ new #[Layout('layouts::storefront')] class extends Component
                             <p class="mt-1 text-base font-semibold text-ink dark:text-zinc-100">{{ __('Pesanan ini dibatalkan.') }}</p>
                         </div>
                     </div>
+                </div>
+            @elseif ($order->usesManualTransfer())
+                @php
+                    $menungguVerifikasi = $order->status === \App\Enums\OrderStatus::AWAITING_VERIFICATION;
+                    $rekening = $this->bankAccounts;
+                    $bisaUnggah = $menungguVerifikasi || $rekening !== [];
+                @endphp
+                <div class="space-y-6">
+                    @if ($menungguVerifikasi)
+                        <div class="rounded-lg border border-indigo-200 bg-indigo-50/70 p-5 dark:border-indigo-500/25 dark:bg-indigo-500/10 sm:p-6">
+                            <div class="flex items-start gap-4">
+                                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white dark:bg-indigo-500">
+                                    <flux:icon.document-magnifying-glass class="size-6" />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700 dark:text-indigo-300">{{ $order->status->label() }}</p>
+                                    <p class="mt-1 text-base font-semibold text-ink dark:text-zinc-100">{{ __('Bukti transfer sudah kami terima dan sedang dicek admin.') }}</p>
+                                    <p class="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-ink/60 dark:text-zinc-400">{{ __('Total Transfer') }}</p>
+                                    <p class="notranslate text-price text-2xl text-ink dark:text-zinc-100">{{ rupiah($order->grand_total) }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    @else
+                        <div class="rounded-lg border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-500/25 dark:bg-amber-500/10 sm:p-6">
+                            <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">{{ $order->status->label() }}</p>
+                            <p class="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-ink/60 dark:text-zinc-400">{{ __('Transfer tepat') }}</p>
+                            <div class="mt-1 flex items-center gap-2">
+                                <p class="notranslate text-price text-3xl text-ink dark:text-zinc-100 sm:text-4xl">{{ rupiah($order->grand_total) }}</p>
+                                <x-copy-button :text="(string) $order->grand_total" label="Salin nominal" class="size-9" />
+                            </div>
+                            @if ($order->unique_code > 0)
+                                <p class="notranslate mt-1 text-sm text-ink/70 dark:text-zinc-300">{{ rupiah($order->amountBeforeUniqueCode()) }} + {{ __('kode unik :kode', ['kode' => $order->unique_code]) }}</p>
+                            @endif
+                            <p class="mt-3 text-sm font-medium text-amber-800 dark:text-amber-300">{{ __('Bayar sebelum') }} {{ tanggal_id($order->paymentDueAt()) }}</p>
+                        </div>
+
+                        @if ($rekening !== [])
+                            <div class="rounded-lg border border-line bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                                <div class="border-b border-line px-5 py-3.5 dark:border-zinc-800 sm:px-6">
+                                    <h2 class="text-sm font-semibold uppercase tracking-wide text-ink dark:text-zinc-100">{{ __('Rekening Tujuan') }}</h2>
+                                </div>
+                                <ul class="divide-y divide-line px-5 dark:divide-zinc-800 sm:px-6">
+                                    @foreach ($rekening as $akun)
+                                        <li class="flex items-center justify-between gap-3 py-4">
+                                            <div class="min-w-0">
+                                                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/60 dark:text-zinc-400">{{ $akun['bank'] }}</p>
+                                                <p class="notranslate mt-0.5 break-all font-mono text-lg font-semibold tracking-wide text-ink dark:text-zinc-100">{{ $akun['number'] }}</p>
+                                                <p class="text-sm text-ink/65 dark:text-zinc-400">a.n. {{ $akun['holder'] }}</p>
+                                            </div>
+                                            <x-copy-button :text="str_replace(' ', '', $akun['number'])" label="Salin nomor rekening" class="size-9" />
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @else
+                            <div class="rounded-lg border border-line bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
+                                <p class="text-sm text-body-2 dark:text-zinc-300">{{ __('Rekening tujuan belum tersedia. Hubungi kami via WhatsApp.') }}</p>
+                                @if ($waRekening = wa_href(\App\Support\WhatsAppMessage::orderConfirmation($order)))
+                                    <a href="{{ $waRekening }}" target="_blank" rel="noopener"
+                                       class="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#0E7C6F] px-6 font-display text-sm font-bold tracking-wide text-white transition hover:brightness-95 sm:w-auto">
+                                        <svg class="h-[18px] w-[18px] fill-current" aria-hidden="true"><use href="#i-wa"/></svg>
+                                        {{ __('Hubungi via WhatsApp') }}
+                                    </a>
+                                @endif
+                            </div>
+                        @endif
+                    @endif
+
+                    @if ($bisaUnggah)
+                        <div class="rounded-lg border border-line bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                            <div class="border-b border-line px-5 py-3.5 dark:border-zinc-800 sm:px-6">
+                                <h2 class="text-sm font-semibold uppercase tracking-wide text-ink dark:text-zinc-100">{{ __('Bukti Transfer') }}</h2>
+                            </div>
+                            <div class="p-5 sm:p-6">
+                                @if ($menungguVerifikasi && $order->hasPaymentProof())
+                                    <a href="{{ route('orders.payment-proof.show', $order) }}" target="_blank" rel="noopener" class="inline-block">
+                                        <img src="{{ route('orders.payment-proof.show', $order) }}" alt="{{ __('Bukti transfer') }}" class="max-h-72 rounded-md border border-line object-contain dark:border-zinc-700">
+                                    </a>
+                                @endif
+                                <form method="POST" action="{{ route('orders.payment-proof.store', $order) }}" enctype="multipart/form-data"
+                                      x-data="{ sending: false }" @submit="sending = true" @class(['space-y-3', 'mt-5' => $menungguVerifikasi && $order->hasPaymentProof()])>
+                                    @csrf
+                                    <div>
+                                        <label for="proof" class="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-ink/60 dark:text-zinc-400">{{ __('Gambar Bukti Transfer') }}</label>
+                                        <input type="file" id="proof" name="proof" accept="image/jpeg,image/png,image/webp" required
+                                               @if ($proofError) aria-invalid="true" aria-describedby="proof-error" @endif
+                                               class="block w-full cursor-pointer rounded-md border border-line bg-white text-sm text-ink file:mr-3 file:cursor-pointer file:border-0 file:bg-brand-pink-soft file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-primary dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:file:bg-brand-green/15">
+                                        @if ($proofError)
+                                            <p id="proof-error" class="mt-1.5 text-sm text-rose-600 dark:text-rose-400">{{ $proofError }}</p>
+                                        @endif
+                                    </div>
+                                    <x-btn type="submit" variant="primary" class="w-full sm:w-auto" x-bind:disabled="sending">
+                                        <span x-show="! sending">{{ $menungguVerifikasi ? __('Ganti Bukti') : __('Kirim Bukti') }}</span>
+                                        <span x-show="sending" x-cloak>{{ __('Memproses...') }}</span>
+                                    </x-btn>
+                                </form>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             @else
                 <div class="space-y-6" wire:poll.30s="syncPayment">

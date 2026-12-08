@@ -50,6 +50,21 @@ new #[Title('Detail Pesanan')] #[Layout('layouts::app')] class extends Component
                 Lanjutkan Pembayaran
             </x-btn>
         </div>
+    @elseif ($order->status === OrderStatus::AWAITING_VERIFICATION)
+        <div class="flex flex-col gap-3 overflow-hidden rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-indigo-500/30 dark:bg-indigo-500/10">
+            <div class="flex items-start gap-3">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
+                    <flux:icon.document-magnifying-glass class="size-5" />
+                </span>
+                <div>
+                    <p class="text-sm font-bold text-indigo-800 dark:text-indigo-300">Menunggu Verifikasi</p>
+                    <p class="mt-0.5 text-sm text-indigo-700 dark:text-indigo-200/80">Bukti transfer sedang dicek admin.</p>
+                </div>
+            </div>
+            <x-btn variant="primary" :href="route('checkout.success', $order->uuid)" class="shrink-0">
+                Lihat Pesanan
+            </x-btn>
+        </div>
     @endif
 
     <div class="grid gap-5 lg:grid-cols-[1fr_320px]">

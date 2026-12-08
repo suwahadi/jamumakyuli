@@ -32,6 +32,7 @@ class OrderSuccessPageTest extends TestCase
     private function configMidtrans(): void
     {
         config([
+            'storefront.payment.midtrans' => true,
             'services.midtrans.server_key' => 'test-server-key',
             'services.midtrans.client_key' => 'test-client-key',
             'services.midtrans.is_production' => false,
@@ -48,11 +49,7 @@ class OrderSuccessPageTest extends TestCase
 
     public function test_pending_order_menampilkan_tombol_bayar_sekarang_dan_sync(): void
     {
-        config([
-            'services.midtrans.server_key' => 'test-server-key',
-            'services.midtrans.client_key' => 'test-client-key',
-            'services.midtrans.is_production' => false,
-        ]);
+        $this->configMidtrans();
         Http::fake(fn () => Http::response(['transaction_status' => 'pending'], 200));
 
         $order = Order::factory()->create(['status' => OrderStatus::PENDING]);
@@ -73,6 +70,7 @@ class OrderSuccessPageTest extends TestCase
 
     public function test_attempt_tertutup_menampilkan_tombol_bayar_ulang(): void
     {
+        config(['storefront.payment.midtrans' => true]);
         Http::fake();
 
         $order = Order::factory()->create(['status' => OrderStatus::PENDING]);
@@ -123,15 +121,5 @@ class OrderSuccessPageTest extends TestCase
                 ->assertOk()
                 ->assertSee($teks, false);
         }
-    }
-
-    public function test_manual_proof_upload_is_gone(): void
-    {
-        $order = Order::factory()->create(['status' => OrderStatus::PENDING]);
-
-        Livewire::test(self::COMPONENT, ['order' => $order])
-            ->assertDontSee('Kirim Bukti Pembayaran')
-            ->assertDontSee('Kirim Bukti Transfer')
-            ->assertDontSee('Transfer ke Rekening BCA');
     }
 }
