@@ -49,7 +49,7 @@ class OrderServiceTest extends TestCase
                 'destination_id' => 17473,
                 'destination_label' => 'JATINEGARA, CAKUNG, JAKARTA TIMUR',
                 'address' => 'Jl. Melati 1',
-                'courier' => 'jne',
+                'courier' => 'jnt',
                 'cost' => 20000,
             ],
             'items' => [['product_id' => $product->id, 'quantity' => $qty]],

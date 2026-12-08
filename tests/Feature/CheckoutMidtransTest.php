@@ -42,7 +42,7 @@ class CheckoutMidtransTest extends TestCase
             ->set('customer_name', 'Siti')->set('customer_email', 'siti@test.local')->set('customer_phone', '081234567890')
             ->set('shipping_address', 'Jl. Melati 1')
             ->set('provinceId', 10)->set('cityId', 138)->set('districtId', 1348)->set('subDistrictId', 17641)
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('selectShipping', 0);
     }
 

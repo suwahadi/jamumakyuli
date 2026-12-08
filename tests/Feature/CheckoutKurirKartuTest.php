@@ -11,11 +11,6 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/**
- * Kurir dipilih lewat kartu radio berlogo, lalu layanan lewat kartu radio yang
- * memuat harga dan estimasi. Properti courier dan aksi selectShipping tetap
- * sama, jadi alur pemesanan di CheckoutPengirimanTest berlaku tanpa perubahan.
- */
 class CheckoutKurirKartuTest extends TestCase
 {
     use RefreshDatabase;
@@ -62,7 +57,7 @@ class CheckoutKurirKartuTest extends TestCase
     public function test_mengganti_provinsi_menyembunyikan_lagi_kurir_dan_mereset_ongkir(): void
     {
         $this->tujuanLengkap($this->checkoutDenganKeranjang())
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('selectShipping', 0)
             ->assertSet('shipping_cost', 19000)
             ->set('provinceId', 11)
@@ -73,21 +68,19 @@ class CheckoutKurirKartuTest extends TestCase
             ->assertSee('Silakan lengkapi dulu alamat pengiriman.');
     }
 
-    // "Rp 0" di baris ongkir terbaca seperti gratis ongkir.
     public function test_ringkasan_ongkir_menampilkan_ajakan_sebelum_layanan_dipilih(): void
     {
-        $checkout = $this->tujuanLengkap($this->checkoutDenganKeranjang())
+        $checkout = $this->checkoutDenganKeranjang()
             ->assertSeeHtml('data-ringkasan-ongkir>'.__('Pilih kurir').'<');
 
-        $checkout->set('courier', 'jne')
+        $this->tujuanLengkap($checkout)
+            ->assertSet('courier', 'jnt')
             ->assertSeeHtml('data-ringkasan-ongkir>'.__('Pilih layanan').'<');
 
         $checkout->call('selectShipping', 0)
             ->assertSeeHtml('data-ringkasan-ongkir>'.rupiah(19000).'<');
     }
 
-    // Selama server menghitung ulang, tingkat di bawah yang berubah langsung
-    // nonaktif agar nilai lama tidak bisa dipilih.
     public function test_dropdown_tingkat_bawah_nonaktif_selama_tingkat_atas_dimuat_ulang(): void
     {
         $this->checkoutDenganKeranjang()
@@ -96,12 +89,10 @@ class CheckoutKurirKartuTest extends TestCase
             ->assertSeeHtml('wire:loading.attr="disabled" wire:target="provinceId, cityId, districtId"');
     }
 
-    // Galat di bawah kartu layanan tertutup bar Buat Pesanan di ponsel. Pesan harus
-    // berada sebelum pilihan yang perlu diisi, tempat scrollToError() berhenti.
     public function test_galat_layanan_tampil_sebelum_pilihan_layanan(): void
     {
         $html = $this->tujuanLengkap($this->checkoutDenganKeranjang())
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('placeOrder')
             ->assertHasErrors('shipping_service')
             ->html();
@@ -114,6 +105,7 @@ class CheckoutKurirKartuTest extends TestCase
     public function test_galat_kurir_tampil_sebelum_pilihan_kurir(): void
     {
         $html = $this->tujuanLengkap($this->checkoutDenganKeranjang())
+            ->set('courier', '')
             ->call('placeOrder')
             ->assertHasErrors('courier')
             ->html();
@@ -126,9 +118,10 @@ class CheckoutKurirKartuTest extends TestCase
     public function test_galat_hilang_begitu_kurir_dan_layanan_dipilih(): void
     {
         $this->tujuanLengkap($this->checkoutDenganKeranjang())
+            ->set('courier', '')
             ->call('placeOrder')
             ->assertHasErrors(['courier', 'shipping_service'])
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->assertHasNoErrors('courier')
             ->assertDontSee('Silakan pilih kurir pengiriman.')
             ->assertSee('Silakan pilih layanan pengiriman.')
@@ -141,10 +134,9 @@ class CheckoutKurirKartuTest extends TestCase
     {
         $checkout = $this->tujuanLengkap($this->checkoutDenganKeranjang());
 
-        foreach (['jne' => 'jne.svg', 'jnt' => 'jnt.svg'] as $kode => $logo) {
-            $checkout->assertSeeHtml('wire:model.live="courier" value="'.$kode.'"')
-                ->assertSeeHtml('assets/images/ekspedisi/'.$logo);
-        }
+        $checkout->assertSeeHtml('wire:model.live="courier" value="jnt"')
+            ->assertSeeHtml('assets/images/ekspedisi/jnt.svg')
+            ->assertDontSeeHtml('value="jne"');
 
         $checkout->assertDontSeeHtml(__('Pilih kurir…'))
             ->assertDontSeeHtml('value="sicepat"');
@@ -160,7 +152,7 @@ class CheckoutKurirKartuTest extends TestCase
     public function test_layanan_tampil_sebagai_kartu_dengan_harga_dan_estimasi_dalam_hari(): void
     {
         $this->tujuanLengkap($this->checkoutDenganKeranjang())
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->assertSee('Pilih Layanan')
             ->assertSeeHtml('wire:click="selectShipping(0)"')
             ->assertSee('REG')
@@ -172,7 +164,7 @@ class CheckoutKurirKartuTest extends TestCase
     public function test_layanan_terpilih_ditandai_setelah_dipilih(): void
     {
         $this->tujuanLengkap($this->checkoutDenganKeranjang())
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('selectShipping', 0)
             ->assertSet('shipping_service', 'REG')
             ->assertSet('shipping_cost', 19000)

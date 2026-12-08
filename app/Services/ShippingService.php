@@ -18,7 +18,7 @@ class ShippingService
     ];
 
     public const ENABLED_COURIERS = [
-        'jne', 'jnt',
+        'jnt',
     ];
 
     private const KARGO = ['JTR', 'GOKIL'];

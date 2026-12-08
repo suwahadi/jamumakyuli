@@ -3,7 +3,7 @@
         ['i-clock', __('Sejak 2020'), __('Berawal dari jamu rumahan')],
         ['i-users', __('1000+ pelanggan'), __('Pasutri yang berikhtiar bersama kami')],
         ['i-shield-check', __('100% herbal alami'), __('Rempah kering pilihan, direbus sendiri')],
-        ['i-truck', __('Kirim ke seluruh Indonesia'), __('Lewat JNE dan J&T')],
+        ['i-truck', __('Kirim ke seluruh Indonesia'), __('Lewat J&T')],
     ];
 @endphp
 

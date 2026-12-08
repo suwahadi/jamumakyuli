@@ -147,6 +147,10 @@ new #[Layout('layouts::storefront')] class extends Component {
             collect($this->provinces)->firstWhere('id', $this->provinceId)['name'] ?? null,
             $kelurahan['zip'] ?? null,
         ]));
+
+        if (count($this->couriers) === 1) {
+            $this->courier = (string) array_key_first($this->couriers);
+        }
     }
 
     public function updatedCourier(): void

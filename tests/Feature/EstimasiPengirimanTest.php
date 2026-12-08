@@ -59,10 +59,10 @@ class EstimasiPengirimanTest extends TestCase
         config()->set('services.rajaongkir.mock', false);
         Cache::forever('setting.origin_district_id', '17641');
 
-        Http::fake(['ro.test/calculate/domestic-cost' => fn (Request $r) => Http::response(['data' => $r['courier'] === 'jne' ? [
-            ['name' => 'JNE', 'code' => 'jne', 'service' => 'REG', 'description' => 'Layanan Reguler', 'cost' => 12000, 'etd' => '1 day'],
-            ['name' => 'JNE', 'code' => 'jne', 'service' => 'JTR', 'description' => 'JNE Trucking', 'cost' => 45000, 'etd' => '3 day'],
-            ['name' => 'JNE', 'code' => 'jne', 'service' => 'JTR<130', 'description' => 'JNE Trucking', 'cost' => 450000, 'etd' => '3 day'],
+        Http::fake(['ro.test/calculate/domestic-cost' => fn (Request $r) => Http::response(['data' => $r['courier'] === 'jnt' ? [
+            ['name' => 'J&T', 'code' => 'jnt', 'service' => 'REG', 'description' => 'Layanan Reguler', 'cost' => 12000, 'etd' => '1 day'],
+            ['name' => 'J&T', 'code' => 'jnt', 'service' => 'JTR', 'description' => 'Trucking', 'cost' => 45000, 'etd' => '3 day'],
+            ['name' => 'J&T', 'code' => 'jnt', 'service' => 'JTR<130', 'description' => 'Trucking', 'cost' => 450000, 'etd' => '3 day'],
         ] : []], 200)]);
     }
 

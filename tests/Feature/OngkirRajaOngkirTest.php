@@ -12,10 +12,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/**
- * Pengiriman dilakukan manual oleh pemilik toko, jadi ongkir checkout hanya
- * bersumber dari RajaOngkir untuk kurir yang diaktifkan toko.
- */
 class OngkirRajaOngkirTest extends TestCase
 {
     use RefreshDatabase;
@@ -48,8 +44,9 @@ class OngkirRajaOngkirTest extends TestCase
     {
         $tarif = app(ShippingService::class)->tariffs(17673, 1500);
 
-        $this->assertSame(['jnt', 'jne'], array_column($tarif, 'code'));
-        $this->assertSame([18000, 20000], array_column($tarif, 'cost'));
+        $this->assertSame(['jnt'], array_column($tarif, 'code'));
+        $this->assertSame([18000], array_column($tarif, 'cost'));
+        Http::assertNotSent(fn (Request $r): bool => $r['courier'] === 'jne');
         $this->assertSame('Layanan Reguler', $tarif[0]['description']);
 
         Http::assertSent(fn (Request $r): bool => $r->url() === 'https://ro.test/calculate/domestic-cost'
@@ -61,10 +58,10 @@ class OngkirRajaOngkirTest extends TestCase
 
     public function test_quote_mengunci_harga_dari_tarif_rajaongkir(): void
     {
-        $quote = app(ShippingService::class)->quote(17673, 1500, 'jne', 'REG');
+        $quote = app(ShippingService::class)->quote(17673, 1500, 'jnt', 'REG');
 
-        $this->assertSame(20000, $quote['cost']);
-        $this->assertSame('jne', $quote['courier']);
+        $this->assertSame(18000, $quote['cost']);
+        $this->assertSame('jnt', $quote['courier']);
         $this->assertSame('REG', $quote['service']);
         $this->assertSame('2-3 day', $quote['etd']);
     }
@@ -73,7 +70,7 @@ class OngkirRajaOngkirTest extends TestCase
     {
         $this->expectException(BusinessRuleException::class);
 
-        app(ShippingService::class)->quote(17673, 1500, 'jne', 'YES');
+        app(ShippingService::class)->quote(17673, 1500, 'jnt', 'YES');
     }
 
     public function test_quote_menolak_kurir_di_luar_daftar_aktif(): void

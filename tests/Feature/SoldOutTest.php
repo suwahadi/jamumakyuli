@@ -21,7 +21,7 @@ class SoldOutTest extends TestCase
     {
         return [
             'customer' => ['name' => 'Siti', 'email' => 'siti@test.local', 'phone' => '081234567890'],
-            'shipping' => ['destination_id' => 17641, 'address' => 'Jl. Melati 1', 'courier' => 'jne'],
+            'shipping' => ['destination_id' => 17641, 'address' => 'Jl. Melati 1', 'courier' => 'jnt'],
             'items' => [['product_id' => $product->id, 'variant_id' => null, 'quantity' => $quantity]],
         ];
     }
@@ -92,7 +92,7 @@ class SoldOutTest extends TestCase
             ->set('customer_name', 'Siti')->set('customer_email', 'siti@test.local')->set('customer_phone', '081234567890')
             ->set('shipping_address', 'Jl. Melati 1')
             ->set('provinceId', 10)->set('cityId', 138)->set('districtId', 1348)->set('subDistrictId', 17641)
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('selectShipping', 0)
             ->call('placeOrder')
             ->assertHasErrors('cart')

@@ -109,10 +109,10 @@ class CheckoutPengirimanTest extends TestCase
         $this->seedCart();
 
         $komponen = $this->pilihWilayahLengkap()
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('selectShipping', 0)
             ->assertSet('shipping_service', 'REG')
-            ->assertSet('courier', 'jne');
+            ->assertSet('courier', 'jnt');
 
         $this->assertGreaterThan(0, $komponen->get('shipping_cost'));
 
@@ -130,16 +130,13 @@ class CheckoutPengirimanTest extends TestCase
         $this->seedCart();
 
         $komponen = $this->pilihWilayahLengkap()
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('selectShipping', 0)
             ->set('subDistrictId', 17643)
             ->assertSet('destinationId', 17643)
-            ->assertSet('courier', '')
-            ->assertSet('shipping_service', null);
-
-        $this->assertEmpty($komponen->instance()->shippingOptions);
-
-        $komponen->set('courier', 'jne');
+            ->assertSet('courier', 'jnt')
+            ->assertSet('shipping_service', null)
+            ->assertSet('shipping_cost', 0);
 
         $this->assertNotEmpty($komponen->instance()->shippingOptions);
     }
@@ -204,7 +201,7 @@ class CheckoutPengirimanTest extends TestCase
             ->set('customer_email', 'budi@email.com')
             ->set('customer_phone', '0812')
             ->set('shipping_address', 'Jl. Melati 1')
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('placeOrder')
             ->assertHasErrors(['shipping_service' => 'required']);
     }
@@ -219,7 +216,7 @@ class CheckoutPengirimanTest extends TestCase
             ->set('customer_email', 'budi@email.com')
             ->set('customer_phone', '0812')
             ->set('shipping_address', 'Jl. Melati 1')
-            ->set('courier', 'jne')
+            ->set('courier', 'jnt')
             ->call('selectShipping', 0)
             ->call('placeOrder')
             ->assertHasNoErrors();

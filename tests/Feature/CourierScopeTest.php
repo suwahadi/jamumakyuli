@@ -17,14 +17,6 @@ class CourierScopeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_only_jne_and_jnt_are_offered(): void
-    {
-        $codes = collect(app(ShippingService::class)->tariffs(17641, 1000))
-            ->pluck('code')->unique()->values()->all();
-
-        $this->assertSame(['jne', 'jnt'], $codes);
-    }
-
     public function test_checkout_disables_pay_when_no_tariff(): void
     {
         $product = Product::factory()->create(['stock' => 5, 'is_active' => true, 'weight' => 500]);
