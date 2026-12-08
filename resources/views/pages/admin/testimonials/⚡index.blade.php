@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Testimonial;
+use App\Services\TestimonialService;
 use Flux\Flux;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -14,70 +15,68 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
     use WithFileUploads;
     use WithPagination;
 
+    public array $photos = [];
+
     public ?int $editingId = null;
+
     public string $name = '';
+
     public ?string $role = null;
-    public string|int $rating = 5;
+
+    public string|int|null $rating = null;
+
     public string $content = '';
+
+    public bool $is_active = true;
+
+    public string|int $sort_order = 0;
+
     public $photo = null;
+
+    public ?string $existingImage = null;
 
     public ?int $deletingId = null;
 
     #[Computed]
     public function testimonials()
     {
-        return Testimonial::query()->orderBy('id')->paginate(15);
+        return Testimonial::query()->ordered()->paginate(15);
     }
 
-    protected function rules(): array
+    #[Computed]
+    public function activeCount(): int
     {
-        return [
-            'name' => ['required', 'string', 'max:80'],
-            'role' => ['nullable', 'string', 'max:80'],
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'content' => ['required', 'string', 'max:400'],
-            'photo' => ['nullable', 'image', 'max:4096'],
-        ];
+        return Testimonial::query()->where('is_active', true)->count();
     }
 
-    public function save(): void
+    public function upload(TestimonialService $service): void
     {
-        $validated = $this->validate(attributes: [
-            'name' => 'nama',
-            'role' => 'peran',
-            'rating' => 'rating',
-            'content' => 'kutipan',
-            'photo' => 'gambar',
+        $this->validate([
+            'photos' => ['required', 'array', 'min:1', 'max:20'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], attributes: [
+            'photos' => 'foto',
+            'photos.*' => 'foto',
         ]);
 
-        if ($this->editingId === null && Testimonial::query()->count() >= Testimonial::MAX_ITEMS) {
-            Flux::toast(variant: 'warning', text: 'Maksimal '.Testimonial::MAX_ITEMS.' testimoni.');
+        try {
+            $created = $service->createFromPhotos($this->photos);
+        } catch (RuntimeException $exception) {
+            $this->addError('photos', $exception->getMessage());
 
             return;
         }
 
-        $data = [
-            'name' => $validated['name'],
-            'role' => $validated['role'] ?: null,
-            'rating' => (int) $validated['rating'],
-            'content' => $validated['content'],
-        ];
+        $this->reset('photos');
+        unset($this->testimonials, $this->activeCount);
+        Flux::toast(variant: 'success', text: $created->count().' testimoni ditambahkan.');
+    }
 
-        if ($this->photo !== null) {
-            $testimonial = Testimonial::query()->find($this->editingId);
-            delete_webp($testimonial?->image);
-            $data['image'] = store_webp($this->photo, 'testimonials');
-        }
-
-        if ($this->editingId) {
-            Testimonial::query()->whereKey($this->editingId)->update($data);
-        } else {
-            Testimonial::query()->create($data);
-        }
-
-        unset($this->testimonials);
-        $this->resetForm();
-        Flux::toast(variant: 'success', text: 'Testimoni disimpan.');
+    public function removePhoto(int $index): void
+    {
+        unset($this->photos[$index]);
+        $this->photos = array_values($this->photos);
+        $this->resetValidation(['photos', 'photos.*']);
     }
 
     public function edit(int $id): void
@@ -85,18 +84,75 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
         $testimonial = Testimonial::query()->findOrFail($id);
         $this->resetValidation();
         $this->editingId = $testimonial->id;
-        $this->name = $testimonial->name;
-        $this->role = (string) $testimonial->role;
+        $this->name = (string) $testimonial->name;
+        $this->role = $testimonial->role;
         $this->rating = $testimonial->rating;
         $this->content = (string) $testimonial->content;
+        $this->is_active = $testimonial->is_active;
+        $this->sort_order = $testimonial->sort_order;
+        $this->existingImage = $testimonial->image;
         $this->photo = null;
+        Flux::modal('testimonial-form')->show();
+    }
+
+    public function save(TestimonialService $service): void
+    {
+        if ($this->editingId === null) {
+            return;
+        }
+
+        $testimonial = Testimonial::query()->findOrFail($this->editingId);
+
+        $validated = $this->validate([
+            'name' => ['nullable', 'string', 'max:80'],
+            'role' => ['nullable', 'string', 'max:80'],
+            'rating' => ['nullable', 'integer', 'between:1,5'],
+            'content' => ['nullable', 'string', 'max:400'],
+            'is_active' => ['boolean'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], attributes: [
+            'name' => 'nama',
+            'role' => 'peran',
+            'rating' => 'rating',
+            'content' => 'isi testimoni',
+            'sort_order' => 'urutan',
+            'photo' => 'foto',
+        ]);
+
+        try {
+            $service->update($testimonial, [
+                'name' => filled($validated['name']) ? trim($validated['name']) : null,
+                'role' => filled($validated['role']) ? trim($validated['role']) : null,
+                'rating' => filled($validated['rating']) ? (int) $validated['rating'] : null,
+                'content' => filled($validated['content']) ? trim($validated['content']) : null,
+                'is_active' => $this->is_active,
+                'sort_order' => (int) $validated['sort_order'],
+            ], $this->photo);
+        } catch (RuntimeException $exception) {
+            $this->addError('photo', $exception->getMessage());
+
+            return;
+        }
+
+        unset($this->testimonials, $this->activeCount);
+        Flux::modal('testimonial-form')->close();
+        $this->resetForm();
+        Flux::toast(variant: 'success', text: 'Testimoni disimpan.');
     }
 
     public function resetForm(): void
     {
-        $this->reset(['editingId', 'name', 'role', 'rating', 'content', 'photo']);
-        $this->rating = 5;
+        $this->reset(['editingId', 'name', 'role', 'rating', 'content', 'is_active', 'sort_order', 'photo', 'existingImage']);
         $this->resetValidation();
+    }
+
+    public function toggleActive(int $id, TestimonialService $service): void
+    {
+        $testimonial = Testimonial::query()->findOrFail($id);
+        $service->setActive($testimonial, ! $testimonial->is_active);
+        unset($this->testimonials, $this->activeCount);
+        Flux::toast(variant: 'success', text: $testimonial->is_active ? 'Testimoni ditampilkan.' : 'Testimoni disembunyikan.');
     }
 
     public function confirmDelete(int $id): void
@@ -105,11 +161,11 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
         Flux::modal('testimonial-delete')->show();
     }
 
-    public function delete(): void
+    public function delete(TestimonialService $service): void
     {
         if ($this->deletingId) {
-            Testimonial::query()->findOrFail($this->deletingId)->delete();
-            unset($this->testimonials);
+            $service->delete(Testimonial::query()->findOrFail($this->deletingId));
+            unset($this->testimonials, $this->activeCount);
             Flux::toast(variant: 'success', text: 'Testimoni dihapus.');
         }
 
@@ -121,68 +177,100 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
 <div>
     <div class="mb-6 flex items-center gap-3">
         <h1 class="font-display text-2xl font-bold tracking-tight text-brand-dark dark:text-zinc-100 sm:text-[28px]">Testimoni</h1>
-        <span class="inline-flex items-center gap-1.5 rounded-md bg-brand-green/10 px-2.5 py-1 text-xs font-semibold text-brand-green">{{ $this->testimonials->total() }} / {{ Testimonial::MAX_ITEMS }}</span>
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-brand-green/10 px-2.5 py-1 text-xs font-semibold text-brand-green">{{ $this->activeCount }} aktif</span>
     </div>
 
     <div class="mb-6 rounded-xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         <div class="border-b border-gray-100 px-5 py-4 dark:border-zinc-800 sm:px-6">
-            <h2 class="font-display text-base font-semibold tracking-tight text-brand-dark dark:text-zinc-100">{{ $editingId ? 'Ubah Testimoni' : 'Testimoni Baru' }}</h2>
+            <h2 class="font-display text-base font-semibold tracking-tight text-brand-dark dark:text-zinc-100">Tambah Testimoni</h2>
         </div>
-        <form wire:submit="save" class="space-y-5 p-5 sm:p-6">
-            <div class="grid items-start gap-x-5 gap-y-4 sm:grid-cols-2">
-                <flux:input wire:model="name" label="Nama" placeholder="Budi Santoso" />
-                <flux:input wire:model="role" label="Peran" placeholder="Pelanggan Setia" />
-                <flux:select wire:model="rating" label="Rating">
-                    <flux:select.option value="1">1</flux:select.option>
-                    <flux:select.option value="2">2</flux:select.option>
-                    <flux:select.option value="3">3</flux:select.option>
-                    <flux:select.option value="4">4</flux:select.option>
-                    <flux:select.option value="5">5</flux:select.option>
-                </flux:select>
-                <flux:input type="file" wire:model="photo" label="Gambar bukti (opsional)" description:trailing="Tangkapan layar chat atau foto barang diterima. Tampil di kartu testimoni dan bisa diperbesar." accept="image/jpeg,image/png,image/webp" />
-                <flux:textarea wire:model="content" label="Kutipan" placeholder="Partnya sesuai dan sampai cepat." class="sm:col-span-2" rows="3" />
+        <form wire:submit="upload" class="space-y-5 p-5 sm:p-6">
+            @if ($photos)
+                <div class="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
+                    @foreach ($photos as $index => $upload)
+                        <div class="relative" wire:key="upload-{{ $index }}-{{ $upload->getFilename() }}">
+                            @if ($upload->isPreviewable())
+                                <img src="{{ $upload->temporaryUrl() }}" alt="Pratinjau foto {{ $index + 1 }}" class="aspect-[3/4] w-full rounded-lg border border-gray-200 object-cover dark:border-zinc-700" />
+                            @else
+                                <div class="grid aspect-[3/4] w-full place-items-center rounded-lg border border-dashed border-red-300 text-xs text-red-500">Bukan gambar</div>
+                            @endif
+                            <flux:button type="button" size="xs" variant="filled" icon="x-mark" aria-label="Batalkan foto {{ $index + 1 }}" wire:click="removePhoto({{ $index }})" class="absolute right-1 top-1 cursor-pointer" />
+                            <flux:error name="photos.{{ $index }}" />
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            <div>
+                <flux:input type="file" wire:model="photos" label="Foto testimoni" multiple accept="image/jpeg,image/png,image/webp" />
+                <p wire:loading wire:target="photos" class="mt-1 text-xs text-primary">Mengunggah foto…</p>
+                <flux:error name="photos" />
             </div>
 
-            <div @class(['grid gap-2', 'grid-cols-2' => $editingId])>
-                @if ($editingId)
-                    <flux:button type="button" wire:click="resetForm" variant="outline" class="w-full cursor-pointer">Batal</flux:button>
-                @endif
-                <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
-            </div>
+            <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" wire:loading.attr="disabled" wire:target="photos, upload"><span wire:loading.remove wire:target="upload">Unggah</span><span wire:loading wire:target="upload">Memproses...</span></flux:button>
         </form>
     </div>
 
     <div class="rounded-xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
-            @forelse ($this->testimonials as $testimonial)
-                <div class="flex items-start gap-4 px-5 py-4 sm:px-6" wire:key="testimonial-{{ $testimonial->id }}">
-                    @if ($testimonial->image_url)
-                        <img src="{{ $testimonial->image_url }}" alt="{{ $testimonial->name }}" class="size-11 shrink-0 rounded-lg border border-gray-200 object-cover dark:border-zinc-700" />
-                    @else
-                        <div class="grid size-11 shrink-0 place-items-center rounded-lg border border-dashed border-gray-200 text-gray-300 dark:border-zinc-700 dark:text-zinc-600">
-                            <flux:icon.photo class="size-5" />
-                        </div>
-                    @endif
-
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm text-gray-700 dark:text-zinc-200">{{ $testimonial->content }}</p>
-                        <p class="mt-1 text-sm font-semibold text-gray-800 dark:text-zinc-100">
-                            {{ $testimonial->name }}
-                            @if ($testimonial->role)
-                                <span class="font-normal text-gray-500 dark:text-zinc-400">, {{ $testimonial->role }}</span>
-                            @endif
-                        </p>
-                        <p class="mt-0.5 text-xs font-bold text-brand-green">{{ str_repeat('★', $testimonial->rating).str_repeat('☆', 5 - $testimonial->rating) }}</p>
-                    </div>
-
-                    <div class="flex shrink-0 gap-1">
-                        <flux:button wire:click="edit({{ $testimonial->id }})" size="xs" variant="ghost" icon="pencil-square" class="cursor-pointer" />
-                        <flux:button wire:click="confirmDelete({{ $testimonial->id }})" size="xs" variant="ghost" icon="trash" class="cursor-pointer" />
-                    </div>
-                </div>
-            @empty
-                <div class="px-6 py-16 text-center text-gray-500 dark:text-zinc-400">Belum ada testimoni.</div>
-            @endforelse
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[720px] text-sm">
+                <thead>
+                    <tr class="border-b border-gray-100 bg-gray-50/60 text-left font-display text-xs font-bold uppercase tracking-wide text-gray-400 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-400">
+                        <th class="px-5 py-3.5 sm:px-6">Foto</th>
+                        <th class="px-3 py-3.5">Nama / Isi</th>
+                        <th class="px-3 py-3.5 text-right">Urutan</th>
+                        <th class="px-3 py-3.5">Status</th>
+                        <th class="px-3 py-3.5 text-right sm:px-6">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-zinc-800">
+                    @forelse ($this->testimonials as $testimonial)
+                        <tr class="transition hover:bg-gray-50/70 dark:hover:bg-zinc-800/50" wire:key="testimonial-{{ $testimonial->id }}">
+                            <td class="px-5 py-3.5 sm:px-6">
+                                @if ($testimonial->image_url)
+                                    <img src="{{ $testimonial->image_url }}" alt="Foto testimoni {{ $testimonial->name }}" class="h-16 w-12 rounded-md border border-gray-200 object-cover dark:border-zinc-700" />
+                                @else
+                                    <div class="grid h-16 w-12 place-items-center rounded-md border border-dashed border-gray-200 text-gray-300 dark:border-zinc-700 dark:text-zinc-600">
+                                        <flux:icon.photo class="size-5" />
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="max-w-md px-3 py-3.5">
+                                <p class="font-semibold text-gray-800 dark:text-zinc-100">
+                                    {{ $testimonial->name ?: '-' }}
+                                    @if ($testimonial->role)
+                                        <span class="font-normal text-gray-500 dark:text-zinc-400">, {{ $testimonial->role }}</span>
+                                    @endif
+                                </p>
+                                @if ($testimonial->rating)
+                                    <p class="mt-0.5 text-xs font-bold text-brand-green">{{ str_repeat('★', $testimonial->rating).str_repeat('☆', 5 - $testimonial->rating) }}</p>
+                                @endif
+                                @if ($testimonial->content)
+                                    <p class="mt-1 line-clamp-2 text-gray-600 dark:text-zinc-300">{{ $testimonial->content }}</p>
+                                @endif
+                            </td>
+                            <td class="px-3 py-3.5 text-right"><span class="font-mono text-gray-600 dark:text-zinc-300">{{ $testimonial->sort_order }}</span></td>
+                            <td class="px-3 py-3.5">
+                                <button type="button" wire:click="toggleActive({{ $testimonial->id }})" class="cursor-pointer">
+                                    @if ($testimonial->is_active)
+                                        <span class="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Aktif</span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1.5 rounded-md bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500 dark:bg-zinc-800 dark:text-zinc-400"><span class="h-1.5 w-1.5 rounded-full bg-gray-400 dark:bg-zinc-600"></span>Nonaktif</span>
+                                    @endif
+                                </button>
+                            </td>
+                            <td class="px-3 py-3.5 sm:px-6">
+                                <div class="flex items-center justify-end gap-2">
+                                    <flux:button wire:click="edit({{ $testimonial->id }})" size="xs" variant="ghost" icon="pencil-square" aria-label="Ubah testimoni" class="cursor-pointer" />
+                                    <flux:button wire:click="confirmDelete({{ $testimonial->id }})" size="xs" variant="ghost" icon="trash" aria-label="Hapus testimoni" class="cursor-pointer" />
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="px-6 py-16 text-center text-gray-500 dark:text-zinc-400">Belum ada testimoni.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 p-5 dark:border-zinc-800 sm:p-6">
@@ -190,6 +278,50 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
             {{ $this->testimonials->links() }}
         </div>
     </div>
+
+    <flux:modal name="testimonial-form" class="md:w-[32rem]">
+        <form wire:submit="save" class="space-y-5">
+            <flux:heading size="lg">Ubah Testimoni</flux:heading>
+
+            @php $preview = $photo?->temporaryUrl() ?? ($existingImage ? Storage::disk('public')->url($existingImage) : null); @endphp
+            <div>
+                <flux:label>Foto</flux:label>
+                @if ($preview)
+                    <div class="mt-2 w-32 overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700">
+                        <img src="{{ $preview }}" alt="Pratinjau foto testimoni" class="aspect-[3/4] w-full object-cover" />
+                    </div>
+                @endif
+                <div class="mt-2">
+                    <flux:input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" />
+                </div>
+                <p wire:loading wire:target="photo" class="mt-1 text-xs text-primary">Mengunggah foto…</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <flux:input wire:model="name" label="Nama" placeholder="Budi Santoso" />
+                <flux:input wire:model="role" label="Peran" placeholder="Pelanggan" />
+            </div>
+
+            <flux:textarea wire:model="content" label="Isi testimoni" placeholder="Alhamdulillah, sudah dua garis." rows="3" />
+
+            <div class="grid grid-cols-2 items-start gap-4">
+                <flux:select wire:model="rating" label="Rating">
+                    <flux:select.option value="">Tanpa rating</flux:select.option>
+                    @foreach (range(5, 1) as $star)
+                        <flux:select.option value="{{ $star }}">{{ $star }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:input wire:model="sort_order" type="number" label="Urutan" min="0" />
+            </div>
+
+            <flux:checkbox wire:model="is_active" label="Tampil di beranda" />
+
+            <div class="grid grid-cols-2 gap-2">
+                <flux:modal.close><flux:button type="button" variant="outline" class="w-full cursor-pointer">Batal</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary" :loading="false" class="w-full cursor-pointer"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
+            </div>
+        </form>
+    </flux:modal>
 
     <flux:modal name="testimonial-delete" class="md:w-96">
         <div class="space-y-6">

@@ -78,8 +78,6 @@ class AdminListPagesTest extends TestCase
             ->assertDontSee($bedaKategori->name);
     }
 
-    // Kartu ringkasan harus memakai ambang, kebijakan is_active, dan kesadaran varian
-    // yang sama dengan panel Stok Menipis di dasbor.
     public function test_kartu_stok_menipis_produk_sadar_varian_ambang_dan_status_aktif(): void
     {
         $kategori = Category::query()->create(['name' => 'Rempah', 'slug' => 'rempah', 'is_active' => true]);
@@ -122,8 +120,6 @@ class AdminListPagesTest extends TestCase
         $this->assertSame(360_000, $komponen->instance()->nilaiPersediaan);
     }
 
-    // Stok negatif dari data lama dikalikan harga unsigned membuat MySQL menolak
-    // dan halaman produk admin menjadi 500. Stok negatif dihitung nol.
     public function test_stok_negatif_tidak_membuat_halaman_produk_galat(): void
     {
         $kategori = Category::query()->create(['name' => 'Akar', 'slug' => 'akar', 'is_active' => true]);
@@ -152,8 +148,6 @@ class AdminListPagesTest extends TestCase
             ->assertDontSee('>Manual<', false);
     }
 
-    // Dasbor, daftar, dan detail pesanan pernah punya tiga gaya lencana berbeda —
-    // pesanan dibatalkan tampil merah brand di daftar tapi rose di dua halaman lain.
     public function test_lencana_status_pesanan_seragam_di_dasbor_daftar_dan_detail(): void
     {
         Order::factory()->create(['status' => OrderStatus::CANCELLED, 'order_number' => 'INV-BATAL']);
@@ -183,8 +177,6 @@ class AdminListPagesTest extends TestCase
             ->assertSee('Belum verifikasi');
     }
 
-    // Tautan lama seperti /admin/orders?status=dibatalkan harus tetap menyaring, dan
-    // tombol maju-mundur peramban harus mengembalikan pilihan filternya.
     public function test_filter_status_pesanan_dapat_ditautkan_lewat_url(): void
     {
         Order::factory()->create(['status' => OrderStatus::CANCELLED, 'order_number' => 'INV-BATAL']);
@@ -207,8 +199,7 @@ class AdminListPagesTest extends TestCase
 
     public function test_halaman_konten_dapat_dicari_dan_dipaginasi(): void
     {
-        // Halaman statis kini dibawa migrasi data, jadi hitungannya dinolkan dulu
-        // agar angka paginasi di bawah tetap pasti.
+
         Page::query()->delete();
 
         Page::query()->create(['title' => 'Syarat dan Ketentuan', 'slug' => 'syarat', 'content' => '<p>x</p>', 'is_active' => true]);
@@ -226,7 +217,7 @@ class AdminListPagesTest extends TestCase
 
     public function test_slide_dipaginasi(): void
     {
-        // Slide hero bawaan kini dibawa migrasi data.
+
         Slide::query()->delete();
 
         for ($i = 1; $i <= 20; $i++) {

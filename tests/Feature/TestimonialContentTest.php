@@ -28,14 +28,15 @@ class TestimonialContentTest extends TestCase
         $this->assertNull($testimonial->image);
     }
 
-    public function test_rating_bawaan_lima_bila_tidak_diisi(): void
+    public function test_rating_kosong_bila_tidak_diisi(): void
     {
         $testimonial = Testimonial::query()->create([
             'name' => 'Siti',
             'content' => 'Pelayanan ramah.',
         ]);
 
-        $this->assertSame(5, $testimonial->refresh()->rating);
+        $this->assertNull($testimonial->refresh()->rating);
+        $this->assertTrue($testimonial->is_active);
     }
 
     public function test_menghapus_testimoni_tanpa_gambar_tidak_melempar_error(): void
@@ -50,32 +51,15 @@ class TestimonialContentTest extends TestCase
         $this->assertSame(0, Testimonial::query()->count());
     }
 
-    public function test_admin_dapat_menambah_testimoni_teks(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-
-        Livewire::actingAs($admin)
-            ->test('pages::admin.testimonials.index')
-            ->set('name', 'Budi Santoso')
-            ->set('role', 'Pelanggan Setia')
-            ->set('rating', 5)
-            ->set('content', 'Partnya sesuai dan sampai cepat.')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $this->assertDatabaseHas('testimonials', [
-            'name' => 'Budi Santoso',
-            'role' => 'Pelanggan Setia',
-            'rating' => 5,
-        ]);
-    }
-
     public function test_admin_dapat_menyimpan_rating_string_dan_peran_kosong(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
+        $existing = Testimonial::query()->create(['image' => 'testimonials/a.webp', 'sort_order' => 1]);
+
         Livewire::actingAs($admin)
             ->test('pages::admin.testimonials.index')
+            ->call('edit', $existing->id)
             ->set('name', 'Siti Aminah')
             ->set('role', null)
             ->set('rating', '3')
@@ -87,17 +71,5 @@ class TestimonialContentTest extends TestCase
 
         $this->assertNull($testimonial->role);
         $this->assertSame(3, $testimonial->rating);
-    }
-
-    public function test_admin_wajib_mengisi_nama_dan_kutipan(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-
-        Livewire::actingAs($admin)
-            ->test('pages::admin.testimonials.index')
-            ->set('name', '')
-            ->set('content', '')
-            ->call('save')
-            ->assertHasErrors(['name', 'content']);
     }
 }

@@ -53,7 +53,7 @@ new #[Layout('layouts::storefront')] class extends Component
     #[Computed]
     public function testimonials()
     {
-        return Testimonial::query()->whereNotNull('content')->orderBy('id')->get();
+        return Testimonial::query()->showcased()->get();
     }
 }; ?>
 
@@ -232,33 +232,46 @@ new #[Layout('layouts::storefront')] class extends Component
                 <div class="flex transition-transform duration-500 ease-out" :style="`transform: translateX(-${pos * (100 / perView)}%)`">
                     @foreach ($this->testimonials as $testimonial)
                         <div class="w-full shrink-0 px-1.5 sm:w-1/2 md:px-2 lg:w-1/4" wire:key="testimonial-{{ $testimonial->id }}">
-                            <div class="relative flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-                                <svg class="pointer-events-none absolute right-4 top-3 h-11 w-11 text-brand-green/[0.06]" aria-hidden="true"><use href="#i-quote"/></svg>
-                                <div class="relative flex items-center gap-0.5">
-                                    @for ($i = 1; $i <= 5; $i++)
-                                        <svg class="h-4 w-4 {{ $i <= $testimonial->rating ? 'text-brand-turmeric-ink' : 'text-gray-300 dark:text-zinc-700' }}" aria-hidden="true"><use href="#i-star"/></svg>
-                                    @endfor
-                                </div>
-                                <p class="relative mt-3 flex-1 text-sm leading-relaxed text-gray-600 dark:text-zinc-300">{{ $testimonial->content }}</p>
+                            @php $hasText = filled($testimonial->content) || filled($testimonial->name) || filled($testimonial->rating); @endphp
+                            <div class="relative flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                                 @if ($testimonial->image_url)
-                                    <div x-data="productLightbox()" class="relative mt-4">
+                                    <div x-data="productLightbox()" @class(['relative', 'flex flex-1 flex-col' => ! $hasText])>
                                         <a href="{{ $testimonial->image_url }}" target="_blank" rel="noopener" x-on:click.prevent="open(0, [$el.href])"
-                                           aria-label="{{ __('Perbesar gambar testimoni dari :nama', ['nama' => $testimonial->name]) }}"
-                                           class="-mx-6 block aspect-[4/3] cursor-zoom-in overflow-hidden border-t border-gray-100 bg-gray-50 dark:border-zinc-800 dark:bg-zinc-800">
+                                           aria-label="{{ filled($testimonial->name) ? __('Perbesar gambar testimoni dari :nama', ['nama' => $testimonial->name]) : __('Perbesar gambar testimoni') }}"
+                                           @class(['block aspect-[3/4] w-full cursor-zoom-in overflow-hidden bg-gray-50 dark:bg-zinc-800', 'flex-1' => ! $hasText, 'border-b border-gray-100 dark:border-zinc-800' => $hasText])>
                                             <img src="{{ $testimonial->image_url }}" alt="" loading="lazy" class="size-full object-cover object-top">
                                         </a>
                                         <x-product-lightbox :label="__('Gambar testimoni')" />
                                     </div>
                                 @endif
-                                <div class="relative mt-5 flex items-center gap-3 border-t border-gray-100 pt-5 dark:border-zinc-800">
-                                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-dark font-display text-sm font-bold text-white dark:bg-zinc-700">{{ $inisial($testimonial->name) }}</span>
-                                    <div class="min-w-0">
-                                        <p class="truncate font-display text-sm font-medium leading-tight dark:text-zinc-100">{{ $testimonial->name }}</p>
-                                        @if ($testimonial->role)
-                                            <p class="truncate text-xs text-gray-500 dark:text-zinc-400">{{ $testimonial->role }}</p>
+                                @if ($hasText)
+                                    <div class="relative flex flex-1 flex-col p-6">
+                                        @unless ($testimonial->image_url)
+                                            <svg class="pointer-events-none absolute right-4 top-3 h-11 w-11 text-brand-green/[0.06]" aria-hidden="true"><use href="#i-quote"/></svg>
+                                        @endunless
+                                        @if ($testimonial->rating)
+                                            <div class="relative flex items-center gap-0.5" data-testimonial-rating="{{ $testimonial->rating }}" role="img" aria-label="{{ __('Rating :nilai dari 5', ['nilai' => $testimonial->rating]) }}">
+                                                @for ($i = 1; $i <= 5; $i++)
+                                                    <svg class="h-4 w-4 {{ $i <= $testimonial->rating ? 'text-brand-turmeric-ink' : 'text-gray-300 dark:text-zinc-700' }}" aria-hidden="true"><use href="#i-star"/></svg>
+                                                @endfor
+                                            </div>
+                                        @endif
+                                        @if (filled($testimonial->content))
+                                            <p @class(['relative flex-1 text-sm leading-relaxed text-gray-600 dark:text-zinc-300', 'mt-3' => $testimonial->rating])>{{ $testimonial->content }}</p>
+                                        @endif
+                                        @if (filled($testimonial->name))
+                                            <div @class(['relative flex items-center gap-3', 'mt-5 border-t border-gray-100 pt-5 dark:border-zinc-800' => filled($testimonial->content) || $testimonial->rating])>
+                                                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-dark font-display text-sm font-bold text-white dark:bg-zinc-700">{{ $inisial($testimonial->name) }}</span>
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-display text-sm font-medium leading-tight dark:text-zinc-100">{{ $testimonial->name }}</p>
+                                                    @if ($testimonial->role)
+                                                        <p class="truncate text-xs text-gray-500 dark:text-zinc-400">{{ $testimonial->role }}</p>
+                                                    @endif
+                                                </div>
+                                            </div>
                                         @endif
                                     </div>
-                                </div>
+                                @endif
                             </div>
                         </div>
                     @endforeach

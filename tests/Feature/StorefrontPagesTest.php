@@ -23,8 +23,6 @@ class StorefrontPagesTest extends TestCase
         $product = $this->seedCatalog();
         $order = Order::factory()->create();
 
-        // Halaman statis kini dibawa migrasi data, jadi tes cukup memastikan
-        // keberadaannya alih-alih membuat ulang dan bentrok pada slug unik.
         Page::query()->updateOrCreate(
             ['slug' => 'about'],
             ['title' => 'Tentang Kami', 'content' => 'Toko jamu ramuan rempah.', 'is_active' => true],
@@ -151,7 +149,7 @@ class StorefrontPagesTest extends TestCase
         $html = $this->get(route('home'))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression(
-            '#<a [^>]*aria-label="Perbesar gambar testimoni dari Budi Santoso"[^>]*class="(?=[^"]*-mx-6)(?=[^"]*aspect-\[4/3\])[^"]*"#',
+            '#<a [^>]*aria-label="Perbesar gambar testimoni dari Budi Santoso"[^>]*class="(?=[^"]*w-full)(?=[^"]*aspect-\[3/4\])[^"]*"#',
             $html,
         );
     }
@@ -224,10 +222,6 @@ class StorefrontPagesTest extends TestCase
         $this->assertMatchesRegularExpression('#class="[^"]*\bborder\b[^"]*\bborder-gray-300\b#', $tombol[0]);
     }
 
-    // Bintang lima yang digambar mati untuk semua produk tetap tidak boleh
-    // kembali. Rating kini berasal dari kolom products.rating, membalik
-    // keputusan #10 spec revamp 2026-08-11 atas keputusan pemilik proyek
-    // pada 2026-10-03.
     public function test_detail_produk_punya_bar_aksi_mobile(): void
     {
         $product = $this->seedCatalog();
