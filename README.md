@@ -20,9 +20,12 @@ Toko online **Jamu Mak Yuli**: ramuan rempah kering untuk ikhtiar program hamil 
 - Akun pelanggan: riwayat pesanan, notifikasi, wishlist, dan passkey. Checkout juga bisa tanpa akun.
 
 **Panel admin**
-- Produk, kategori, pesanan (resi manual, bukti kirim, label pengiriman thermal, invoice PDF), slide, testimoni, halaman, dan pengaturan.
-- Stok opname, impor dan ekspor Excel, laporan omzet, dan pengguna.
+- Produk, kategori, pesanan (resi manual, label pengiriman thermal, invoice PDF), slide, testimoni, halaman, pengaturan, dan pengguna.
 - Gambar yang diunggah otomatis dikompres ke WebP.
+
+**Sedang dinonaktifkan**
+- Stok opname, impor dan ekspor Excel, serta laporan penjualan. Halamannya dimatikan lewat `disabled_pages` di `config/storefront.php` dan membalas 404.
+- Varian produk dan tombol di slide disembunyikan lewat `hidden` di file yang sama.
 
 ## Teknologi
 
@@ -52,6 +55,8 @@ php artisan storage:link
 npm install
 npm run build
 ```
+
+Jalankan di lokal dengan `composer dev` (server, antrian, dan Vite sekaligus), lalu buka http://127.0.0.1:8000. Sesuaikan `APP_URL` dengan alamat ini supaya tautan gambar dan email benar.
 
 Akun admin hasil seeder untuk lokal: `admin@jamumakyuli.com` / `password`. Ganti di production.
 
