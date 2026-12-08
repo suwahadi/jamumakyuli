@@ -12,8 +12,8 @@ new #[Layout('layouts::storefront')] class extends Component {
 }; ?>
 
 @php
-    $phone = setting('site_phone', '087879865789');
-    $whatsapp = setting('site_whatsapp', '087879865789');
+    $phone = setting('site_phone', '082322436090');
+    $whatsapp = setting('site_whatsapp', '082322436090');
     $email = setting('site_email');
     $address = setting('site_address');
     $mapsUrl = setting('site_maps_url');

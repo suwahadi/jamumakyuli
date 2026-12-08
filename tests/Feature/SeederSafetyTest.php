@@ -16,11 +16,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * Katalog produksi berasal dari paket impor Tokopedia, bukan dari seeder.
- * Berkas ini mengunci janji bahwa `php artisan db:seed` yang terlanjur
- * dijalankan di server berisi data tidak merusak apa pun.
- */
 class SeederSafetyTest extends TestCase
 {
     use RefreshDatabase;
@@ -92,8 +87,6 @@ class SeederSafetyTest extends TestCase
         ]);
     }
 
-    // Kata sandi admin yang sudah diganti lewat panel tidak boleh kembali ke
-    // bawaan hanya karena seeder terlanjur dijalankan lagi.
     public function test_kata_sandi_admin_tidak_direset(): void
     {
         $this->seed(DatabaseSeeder::class);
@@ -130,7 +123,6 @@ class SeederSafetyTest extends TestCase
         $this->assertSame('<p>Profil terbaru toko.</p>', Page::query()->where('slug', 'about')->value('content'));
     }
 
-    // PageSeeder dulu menghapus halaman ber-slug tentang-kami setiap kali jalan.
     public function test_halaman_buatan_admin_tidak_dihapus(): void
     {
         Page::query()->create([
@@ -164,9 +156,9 @@ class SeederSafetyTest extends TestCase
         $this->assertSame(70000, Product::query()->where('sku', 'JMY-TEMULAWAK')->value('original_price'));
         $this->assertSame(2, Product::query()->whereHas('category', fn ($q) => $q->where('slug', Category::PROMIL_SLUG))->count());
         $this->assertSame('Jamu Mak Yuli', setting('site_name'));
-        $this->assertSame('087879865789', setting('site_whatsapp'));
+        $this->assertSame('082322436090', setting('site_whatsapp'));
         $this->assertSame('Senin sampai Sabtu, 08.00 sampai 17.00 WIB', setting('site_hours'));
-        // ID RajaOngkir (Komerce) Kel. Munggur, Kec. Mojogedang, Karanganyar; dicek ke API 2026-11-20.
+
         $this->assertSame('62050', setting('origin_district_id'));
         $this->assertTrue(User::query()->where('email', 'admin@jamumakyuli.com')->exists());
         Storage::disk('public')->assertExists(ProductImage::query()->value('path'));

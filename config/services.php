@@ -34,7 +34,7 @@ return [
         'base_url' => env('BREVO_BASE_URL', 'https://api.brevo.com/v3'),
         'sender_name' => env('BREVO_SENDER_NAME', 'Jamu Mak Yuli'),
         'sender_email' => env('BREVO_SENDER_EMAIL', 'no-reply@jamumakyuli.com'),
-        'admin_email' => env('BREVO_ADMIN_EMAIL', 'jamumakyulionline@gmail.com'),
+        'admin_email' => env('BREVO_ADMIN_EMAIL', 'rimpangjamumakyuli@gmail.com'),
     ],
 
     'midtrans' => [

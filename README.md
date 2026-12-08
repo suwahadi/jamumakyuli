@@ -78,7 +78,7 @@ RAJAONGKIR_MOCK=false
 BREVO_API_KEY=
 BREVO_SENDER_NAME="Jamu Mak Yuli"
 BREVO_SENDER_EMAIL="no-reply@jamumakyuli.com"
-BREVO_ADMIN_EMAIL="jamumakyulionline@gmail.com"
+BREVO_ADMIN_EMAIL="rimpangjamumakyuli@gmail.com"
 
 MAIL_MAILER=brevo
 MAIL_FROM_ADDRESS="no-reply@jamumakyuli.com"
