@@ -45,6 +45,7 @@ if (! app()->isProduction()) {
             'order-shipped' => 'Pesanan dikirim (customer)',
             'order-delivered' => 'Pesanan selesai (customer)',
             'payment-alert' => 'Peringatan pembayaran (admin)',
+            'payment-proof-admin' => 'Bukti transfer masuk (admin)',
             'reset-password' => 'Atur ulang kata sandi (auth)',
         ];
 

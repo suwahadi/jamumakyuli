@@ -33,6 +33,9 @@ class SendBrevoEmail implements ShouldQueue
                 $brevo->buildPaymentPaidPayload($this->order),
                 $brevo->buildPaymentPaidAdminPayload($this->order),
             ],
+            'payment_proof_uploaded' => [
+                $brevo->buildPaymentProofAdminPayload($this->order),
+            ],
             'order_shipped' => [
                 $brevo->buildOrderShippedPayload($this->order),
             ],

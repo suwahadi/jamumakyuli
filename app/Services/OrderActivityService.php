@@ -59,6 +59,10 @@ class OrderActivityService
             $order->customer_name,
             $replaced ? 'Bukti transfer diganti.' : 'Bukti transfer diunggah.',
         );
+
+        SendBrevoEmail::dispatch($order, 'payment_proof_uploaded');
+
+        $this->web->paymentProofUploaded($order);
     }
 
     public function paid(Order $order, ?string $actor = null): void

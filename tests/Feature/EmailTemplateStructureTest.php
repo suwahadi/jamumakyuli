@@ -13,9 +13,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-// Permintaan pemilik 2026-11-20: semua template email seragam dan terkumpul di
-// resources/views/emails. Gaya hanya ada di komponen emails/components, template
-// halaman hanya berisi teks dan susunan komponen, warna di config/mail.php.
 class EmailTemplateStructureTest extends TestCase
 {
     use RefreshDatabase;
@@ -57,7 +54,7 @@ class EmailTemplateStructureTest extends TestCase
 
     public function test_page_templates_hold_no_inline_styles_or_tables(): void
     {
-        $this->assertCount(8, $this->pageTemplates());
+        $this->assertCount(9, $this->pageTemplates());
 
         foreach ($this->pageTemplates() as $path) {
             $isi = File::get($path);

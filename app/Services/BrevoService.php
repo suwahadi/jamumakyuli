@@ -87,6 +87,18 @@ class BrevoService
         ];
     }
 
+    public function buildPaymentProofAdminPayload(Order $order): array
+    {
+        return [
+            'sender' => $this->sender(),
+            'to' => [
+                ['email' => (string) config('services.brevo.admin_email'), 'name' => 'Admin Jamu Mak Yuli'],
+            ],
+            'subject' => '[Bukti Transfer] #'.$order->order_number.', '.$order->customer_name,
+            'htmlContent' => $this->render('emails.orders.payment-proof-admin', $order),
+        ];
+    }
+
     public function buildOrderShippedPayload(Order $order): array
     {
         return [

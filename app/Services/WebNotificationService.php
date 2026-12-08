@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\NewOrderNotification;
 use App\Notifications\OrderPaidNotification;
 use App\Notifications\PaymentAlertNotification;
+use App\Notifications\PaymentProofUploadedNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -33,6 +34,11 @@ final class WebNotificationService
     public function paymentAlert(Order $order, string $reason): void
     {
         $this->send($this->admins(), new PaymentAlertNotification($order, $reason));
+    }
+
+    public function paymentProofUploaded(Order $order): void
+    {
+        $this->send($this->admins(), new PaymentProofUploadedNotification($order));
     }
 
     private function send(Collection $recipients, object $notification): void
