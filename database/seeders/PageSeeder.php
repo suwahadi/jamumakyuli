@@ -41,17 +41,17 @@ class PageSeeder extends Seeder
                     <p><strong>Berapa kali jamu diminum dalam sehari?</strong><br>Dua kali sehari, pagi dan sore, sebelum makan. Takarannya tertulis di label setiap kemasan.</p>
                     <p><strong>Saya pilih Paket Promil Ideal atau Gemoy?</strong><br>Pilih Paket Promil Ideal bila berat badan istri di bawah 60 kg, dan Paket Promil Gemoy bila di atas 60 kg.</p>
                     <p><strong>Apakah jamu ini obat?</strong><br>Bukan. Jamu Mak Yuli adalah ramuan tradisional untuk menemani ikhtiar Anda. Bila sedang menjalani pengobatan, tanyakan dulu ke dokter Anda.</p>
-                    <p><strong>Ke mana saja pesanan bisa dikirim?</strong><br>Ke seluruh Indonesia lewat JNE atau J&amp;T. Ongkos kirim dihitung otomatis saat checkout sesuai berat paket dan alamat tujuan.</p>
+                    <p><strong>Ke mana saja pesanan bisa dikirim?</strong><br>Ke seluruh Indonesia lewat J&amp;T. Ongkos kirim dihitung otomatis saat checkout sesuai berat paket dan alamat tujuan.</p>
                     <p><strong>Bagaimana cara membayar?</strong><br>Setelah pesanan dibuat, transfer sesuai total yang tertera (termasuk kode unik) ke salah satu rekening di halaman pesanan, lalu unggah bukti transfer di halaman yang sama. Pesanan diproses setelah pembayaran kami verifikasi.</p>
                     <p><strong>Bagaimana saya tahu pesanan sudah dikirim?</strong><br>Kami mengirim email berisi nomor resi saat paket diserahkan ke kurir. Status pesanan juga bisa dicek di halaman Lacak Pesanan dengan nomor pesanan Anda.</p>
-                    <p><strong>Bisakah saya bertanya lewat WhatsApp dulu?</strong><br>Bisa. Hubungi kami di <a href="{$tanyaWa}">WhatsApp 087879865789</a>, Senin sampai Sabtu pukul 08.00 sampai 17.00 WIB.</p>
+                    <p><strong>Bisakah saya bertanya lewat WhatsApp dulu?</strong><br>Bisa. Hubungi kami di <a href="{$tanyaWa}">WhatsApp 082322436090</a>, Senin sampai Sabtu pukul 08.00 sampai 17.00 WIB.</p>
                     <p><strong>Bagaimana cara menjadi reseller?</strong><br>Baca syaratnya di halaman <a href="/reseller-terms">Syarat Jadi Reseller</a>, lalu daftar lewat WhatsApp.</p>
                     HTML,
             ],
             'shipping-policy' => [
                 'title' => 'Kebijakan Pengiriman',
                 'content' => <<<'HTML'
-                    <p>Pesanan dikirim dari Karanganyar, Jawa Tengah, ke seluruh Indonesia lewat JNE atau J&amp;T. Ongkos kirim dihitung otomatis saat checkout berdasarkan berat paket dan alamat tujuan, sampai tingkat kelurahan.</p>
+                    <p>Pesanan dikirim dari Karanganyar, Jawa Tengah, ke seluruh Indonesia lewat J&amp;T. Ongkos kirim dihitung otomatis saat checkout berdasarkan berat paket dan alamat tujuan, sampai tingkat kelurahan.</p>
                     <p>Pesanan yang sudah dibayar kami proses pada jam operasional, Senin sampai Sabtu pukul 08.00 sampai 17.00 WIB. Saat paket diserahkan ke kurir, kami mengirim email berisi nomor resi.</p>
                     <p>Saat ini kami belum melayani pengiriman ke luar negeri lewat website. Untuk pesanan luar negeri, hubungi kami lewat WhatsApp.</p>
                     HTML,
@@ -73,8 +73,8 @@ class PageSeeder extends Seeder
                 'title' => 'Kebijakan Privasi',
                 'content' => <<<'HTML'
                     <p>Saat Anda berbelanja di Jamu Mak Yuli, kami mencatat nama, email, nomor HP, dan alamat pengiriman Anda. Data ini kami pakai untuk memproses pesanan, mengirim paket, dan mengabari status pesanan lewat email atau WhatsApp.</p>
-                    <p>Nama, nomor HP, dan alamat Anda kami serahkan ke kurir (JNE atau J&amp;T) agar paket bisa sampai. Pembayaran dilakukan lewat transfer bank. Bukti transfer yang Anda unggah hanya bisa dilihat oleh Anda dan admin, dan hanya dipakai untuk memverifikasi pembayaran.</p>
-                    <p>Kami tidak menjual atau membagikan data Anda untuk keperluan lain. Bila ingin data Anda dihapus, hubungi kami lewat email jamumakyulionline@gmail.com atau WhatsApp 087879865789.</p>
+                    <p>Nama, nomor HP, dan alamat Anda kami serahkan ke kurir (J&amp;T) agar paket bisa sampai. Pembayaran dilakukan lewat transfer bank. Bukti transfer yang Anda unggah hanya bisa dilihat oleh Anda dan admin, dan hanya dipakai untuk memverifikasi pembayaran.</p>
+                    <p>Kami tidak menjual atau membagikan data Anda untuk keperluan lain. Bila ingin data Anda dihapus, hubungi kami lewat email rimpangjamumakyuli@gmail.com atau WhatsApp 082322436090.</p>
                     HTML,
             ],
             'reseller-terms' => [

@@ -13,7 +13,7 @@ class SlideSeeder extends Seeder
     private const SLIDES = [
         ['image' => 'kunyit.webp', 'title' => 'Rempah kering pilihan, siap direbus di rumah', 'content' => 'Racikan Jamu Mak Yuli sejak 2020.'],
         ['image' => 'bumbu-rempah.webp', 'title' => 'Ikhtiar program hamil bersama pasangan', 'content' => 'Pilih Paket Promil Ideal atau Gemoy sesuai berat badan istri.'],
-        ['image' => 'kekayaan-rempah.webp', 'title' => 'Kirim ke seluruh Indonesia', 'content' => 'Lewat JNE dan J&T, ongkir dihitung otomatis saat checkout.'],
+        ['image' => 'kekayaan-rempah.webp', 'title' => 'Kirim ke seluruh Indonesia', 'content' => 'Lewat J&T, ongkir dihitung otomatis saat checkout.'],
     ];
 
     public function run(): void
