@@ -49,6 +49,16 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
         return Testimonial::query()->where('is_active', true)->count();
     }
 
+    public function updatedPhotos(): void
+    {
+        $this->resetValidation('photos');
+    }
+
+    public function updatedPhoto(): void
+    {
+        $this->resetValidation('photo');
+    }
+
     public function addPhotos(TestimonialService $service): void
     {
         $this->validate([
@@ -204,10 +214,10 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
 
             <div>
                 <flux:input type="file" wire:model="photos" label="Foto testimoni" error:deep="false" multiple accept="image/jpeg,image/png,image/webp" />
-                <p wire:loading wire:target="photos" class="mt-1 text-xs text-primary">Mengunggah foto…</p>
+                <x-admin.upload-progress />
             </div>
 
-            <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" wire:loading.attr="disabled" wire:target="photos, addPhotos"><span wire:loading.remove wire:target="addPhotos">Unggah</span><span wire:loading wire:target="addPhotos">Memproses...</span></flux:button>
+            <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" x-data="uploadGuard" x-bind:disabled="uploading"><span wire:loading.remove wire:target="addPhotos">Unggah</span><span wire:loading wire:target="addPhotos">Memproses...</span></flux:button>
         </form>
     </div>
 
@@ -278,15 +288,17 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
         <form wire:submit="save" class="space-y-5">
             <flux:heading size="lg">Ubah Testimoni</flux:heading>
 
-            @php $preview = $photo?->isPreviewable() ? $photo->temporaryUrl() : ($existingImage ? Storage::disk('public')->url($existingImage) : null); @endphp
+            @php $preview = $photo ? ($photo->isPreviewable() ? $photo->temporaryUrl() : null) : ($existingImage ? Storage::disk('public')->url($existingImage) : null); @endphp
             <div>
                 @if ($preview)
                     <div class="mb-3 w-32 overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700">
                         <img src="{{ $preview }}" alt="Pratinjau foto testimoni" class="aspect-[3/4] w-full object-cover" />
                     </div>
+                @elseif ($photo)
+                    <div class="mb-3 grid aspect-[3/4] w-32 place-items-center rounded-lg bg-red-50 text-xs font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">Bukan gambar</div>
                 @endif
                 <flux:input type="file" wire:model="photo" label="Foto" accept="image/jpeg,image/png,image/webp" />
-                <p wire:loading wire:target="photo" class="mt-1 text-xs text-primary">Mengunggah foto…</p>
+                <x-admin.upload-progress />
             </div>
 
             <div class="grid grid-cols-2 gap-4">
@@ -310,7 +322,7 @@ new #[Title('Testimoni')] #[Layout('layouts::admin')] class extends Component
 
             <div class="grid grid-cols-2 gap-2">
                 <flux:modal.close><flux:button type="button" variant="outline" class="w-full cursor-pointer">Batal</flux:button></flux:modal.close>
-                <flux:button type="submit" variant="primary" :loading="false" class="w-full cursor-pointer" wire:loading.attr="disabled" wire:target="photo, save"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
+                <flux:button type="submit" variant="primary" :loading="false" class="w-full cursor-pointer" x-data="uploadGuard" x-bind:disabled="uploading"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
             </div>
         </form>
     </flux:modal>

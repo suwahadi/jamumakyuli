@@ -47,9 +47,15 @@ new #[Title('Slide Hero')] #[Layout('layouts::admin')] class extends Component
         return Slide::query()->where('is_active', true)->count();
     }
 
+    public function updatedPhoto(): void
+    {
+        $this->resetValidation('photo');
+    }
+
     public function create(): void
     {
         $this->reset(['editingId', 'title', 'content', 'button_label', 'url', 'is_active', 'sort_order', 'photo', 'existingImage']);
+        $this->resetValidation();
         $this->is_active = true;
         Flux::modal('slide-form')->show();
     }
@@ -66,6 +72,7 @@ new #[Title('Slide Hero')] #[Layout('layouts::admin')] class extends Component
         $this->sort_order = $slide->sort_order;
         $this->existingImage = $slide->image;
         $this->photo = null;
+        $this->resetValidation();
         Flux::modal('slide-form')->show();
     }
 
@@ -104,7 +111,13 @@ new #[Title('Slide Hero')] #[Layout('layouts::admin')] class extends Component
         $imagePath = $this->existingImage;
 
         if ($this->photo) {
-            $imagePath = store_webp($this->photo, 'slides');
+            try {
+                $imagePath = store_webp($this->photo, 'slides');
+            } catch (RuntimeException $exception) {
+                $this->addError('photo', $exception->getMessage());
+
+                return;
+            }
 
             if ($this->existingImage) {
                 delete_webp($this->existingImage);
@@ -238,18 +251,21 @@ new #[Title('Slide Hero')] #[Layout('layouts::admin')] class extends Component
 
             <flux:input wire:model="title" label="Judul (opsional)" placeholder="Mis. Promo Akhir Tahun" />
 
-            @php $preview = $photo?->temporaryUrl() ?? ($existingImage ? Storage::disk('public')->url($existingImage) : null); @endphp
+            @php $preview = $photo ? ($photo->isPreviewable() ? $photo->temporaryUrl() : null) : ($existingImage ? Storage::disk('public')->url($existingImage) : null); @endphp
             <div>
                 <flux:label>Gambar</flux:label>
                 @if ($preview)
                     <div class="mt-2 overflow-hidden rounded-xl ring-1 ring-zinc-200 dark:ring-zinc-700">
                         <img src="{{ $preview }}" alt="Pratinjau" class="aspect-[21/9] w-full object-cover" />
                     </div>
+                @elseif ($photo)
+                    <div class="mt-2 grid aspect-[21/9] w-full place-items-center rounded-xl bg-red-50 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">Bukan gambar</div>
                 @endif
                 <div class="mt-2">
                     <flux:input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" />
                 </div>
-                <p wire:loading wire:target="photo" class="mt-1 text-xs text-primary">Mengunggah gambar…</p>
+                <x-admin.upload-progress />
+                <flux:error name="photo" />
                 <flux:text size="sm" class="mt-1 text-zinc-400">Rasio lebar disarankan (mis. 21:9). Otomatis dikompres ke WebP.</flux:text>
             </div>
 
@@ -269,7 +285,7 @@ new #[Title('Slide Hero')] #[Layout('layouts::admin')] class extends Component
 
             <div class="grid grid-cols-2 gap-2">
                 <flux:modal.close><flux:button variant="outline" class="w-full">Batal</flux:button></flux:modal.close>
-                <flux:button type="submit" variant="primary" :loading="false" class="w-full"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
+                <flux:button type="submit" variant="primary" :loading="false" class="w-full" x-data="uploadGuard" x-bind:disabled="uploading"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
             </div>
         </form>
     </flux:modal>

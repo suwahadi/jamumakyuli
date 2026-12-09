@@ -23,6 +23,11 @@ new #[Title('Sekilas Tentang')] #[Layout('layouts::admin')] class extends Compon
         return AboutImage::query()->orderBy('sort_order')->orderBy('id')->get();
     }
 
+    public function updatedPhoto(): void
+    {
+        $this->resetValidation('photo');
+    }
+
     public function create(): void
     {
         $this->reset('photo');
@@ -43,8 +48,16 @@ new #[Title('Sekilas Tentang')] #[Layout('layouts::admin')] class extends Compon
             return;
         }
 
+        try {
+            $imagePath = store_webp($this->photo, 'about');
+        } catch (RuntimeException $exception) {
+            $this->addError('photo', $exception->getMessage());
+
+            return;
+        }
+
         AboutImage::query()->create([
-            'image' => store_webp($this->photo, 'about'),
+            'image' => $imagePath,
             'sort_order' => (int) (AboutImage::query()->max('sort_order') ?? 0) + 1,
         ]);
 
@@ -166,8 +179,21 @@ new #[Title('Sekilas Tentang')] #[Layout('layouts::admin')] class extends Compon
             <flux:heading size="lg">Tambah Gambar</flux:heading>
 
             <div>
-                <flux:input type="file" wire:model="photo" label="Gambar" accept="image/*" />
-                <p wire:loading wire:target="photo" class="mt-1 text-xs text-primary">Mengunggah gambar…</p>
+                <flux:label>Gambar</flux:label>
+                @if ($photo)
+                    <div class="mt-2 size-24 overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700">
+                        @if ($photo->isPreviewable())
+                            <img src="{{ $photo->temporaryUrl() }}" alt="Pratinjau gambar" class="size-full object-cover" />
+                        @else
+                            <div class="grid size-full place-items-center bg-red-50 text-xs font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">Bukan gambar</div>
+                        @endif
+                    </div>
+                @endif
+                <div class="mt-2">
+                    <flux:input type="file" wire:model="photo" accept="image/*" />
+                </div>
+                <x-admin.upload-progress />
+                <flux:error name="photo" />
                 <flux:text size="sm" class="mt-1 text-zinc-400">Disarankan berbentuk persegi. Otomatis dikompres ke WebP.</flux:text>
             </div>
 
@@ -175,7 +201,7 @@ new #[Title('Sekilas Tentang')] #[Layout('layouts::admin')] class extends Compon
                 <flux:modal.close>
                     <flux:button variant="outline" class="w-full cursor-pointer">Batal</flux:button>
                 </flux:modal.close>
-                <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
+                <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" x-data="uploadGuard" x-bind:disabled="uploading"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
             </div>
         </form>
     </flux:modal>

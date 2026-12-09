@@ -6,5 +6,9 @@
     "Pagination Navigation": "Navigasi Halaman",
     "Go to page :page": "Ke halaman :page",
     "&laquo; Previous": "&laquo; Sebelumnya",
-    "Next &raquo;": "Berikutnya &raquo;"
+    "Next &raquo;": "Berikutnya &raquo;",
+    "Choose file": "Pilih berkas",
+    "Choose files": "Pilih berkas",
+    "No file chosen": "Belum ada berkas dipilih",
+    "files": "berkas"
 }

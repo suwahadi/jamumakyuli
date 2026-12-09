@@ -117,7 +117,7 @@ new #[Title('Form Produk')] #[Layout('layouts::admin')] class extends Component
         }
 
         foreach ($this->photos as $photo) {
-            $slots[] = ['key' => "tmp:{$photo->getFilename()}", 'url' => $photo->temporaryUrl(), 'new' => true, 'filename' => $photo->getFilename()];
+            $slots[] = ['key' => "tmp:{$photo->getFilename()}", 'url' => $photo->isPreviewable() ? $photo->temporaryUrl() : null, 'new' => true, 'filename' => $photo->getFilename()];
         }
 
         $posisi = array_flip($this->imageOrder);
@@ -153,12 +153,14 @@ new #[Title('Form Produk')] #[Layout('layouts::admin')] class extends Component
             $this->photos,
             fn ($photo): bool => $photo->getFilename() !== $filename,
         ));
+        $this->resetValidation(['photos', 'photos.*']);
         $this->reconcileImageKeys();
         unset($this->imageSlots);
     }
 
     public function updatedPhotos(): void
     {
+        $this->resetValidation('photos');
         unset($this->imageSlots);
     }
 
@@ -565,17 +567,21 @@ new #[Title('Form Produk')] #[Layout('layouts::admin')] class extends Component
             </div>
             <div class="p-5 sm:p-6" x-data="productLightbox()">
                 @if (count($this->imageSlots()))
-                    @php($slotUrls = array_column($this->imageSlots(), 'url'))
+                    @php($slotUrls = array_values(array_filter(array_column($this->imageSlots(), 'url'))))
                     <div wire:sort="sortImages" wire:sort:config="{ delay: 150, delayOnTouchOnly: true }" class="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
                         @foreach ($this->imageSlots() as $slot)
                             <div wire:key="slot-{{ $slot['key'] }}" wire:sort:item="{{ $slot['key'] }}"
                                  class="relative overflow-hidden rounded-lg border bg-white dark:bg-zinc-900 {{ $mainKey === $slot['key'] ? 'border-primary ring-2 ring-primary' : 'border-zinc-200 dark:border-zinc-700' }}">
-                                <button type="button" @click="open({{ $loop->index }}, @js($slotUrls))"
-                                        @keydown.arrow-left.prevent="isOpen || $wire.sortImages(@js($slot['key']), {{ $loop->index - 1 }})"
-                                        @keydown.arrow-right.prevent="isOpen || $wire.sortImages(@js($slot['key']), {{ $loop->index + 1 }})"
-                                        aria-label="Perbesar gambar #{{ $loop->iteration }}" class="block w-full cursor-zoom-in">
-                                    <img src="{{ $slot['url'] }}" alt="" draggable="false" class="aspect-square w-full object-cover" />
-                                </button>
+                                @if ($slot['url'])
+                                    <button type="button" @click="open({{ (int) array_search($slot['url'], $slotUrls, true) }}, @js($slotUrls))"
+                                            @keydown.arrow-left.prevent="isOpen || $wire.sortImages(@js($slot['key']), {{ $loop->index - 1 }})"
+                                            @keydown.arrow-right.prevent="isOpen || $wire.sortImages(@js($slot['key']), {{ $loop->index + 1 }})"
+                                            aria-label="Perbesar gambar #{{ $loop->iteration }}" class="block w-full cursor-zoom-in">
+                                        <img src="{{ $slot['url'] }}" alt="" draggable="false" class="aspect-square w-full object-cover" />
+                                    </button>
+                                @else
+                                    <div class="grid aspect-square w-full place-items-center bg-red-50 text-xs font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">Bukan gambar</div>
+                                @endif
                                 <span class="pointer-events-none absolute left-1 top-1 rounded-sm bg-slate-900/70 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">#{{ $loop->iteration }}</span>
                                 @if ($mainKey === $slot['key'])
                                     <span class="pointer-events-none absolute right-1 top-1 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">UTAMA</span>
@@ -599,7 +605,7 @@ new #[Title('Form Produk')] #[Layout('layouts::admin')] class extends Component
 
                 <div class="mt-4">
                     <flux:input type="file" wire:model="photos" label="Tambah Gambar" multiple accept="image/jpeg,image/png,image/webp" />
-                    <div wire:loading wire:target="photos" class="mt-1 text-xs text-primary">Mengunggah & memproses gambar…</div>
+                    <x-admin.upload-progress />
                     <flux:error name="photos" />
                     <flux:error name="photos.*" />
                 </div>
@@ -610,7 +616,7 @@ new #[Title('Form Produk')] #[Layout('layouts::admin')] class extends Component
 
         <div class="ml-auto grid w-full grid-cols-2 gap-2 sm:w-96">
             <flux:button :href="route('admin.products.index')" wire:navigate variant="outline" class="w-full">Batal</flux:button>
-            <flux:button type="submit" variant="primary" :loading="false" class="w-full"><span wire:loading.remove wire:target="save">Simpan Produk</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
+            <flux:button type="submit" variant="primary" :loading="false" class="w-full" x-data="uploadGuard" x-bind:disabled="uploading"><span wire:loading.remove wire:target="save">Simpan Produk</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
         </div>
     </form>
 </div>

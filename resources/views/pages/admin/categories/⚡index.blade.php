@@ -87,6 +87,11 @@ new #[Title('Kategori')] #[Layout('layouts::admin')] class extends Component {
         $this->slugManuallyEdited = true;
     }
 
+    public function updatedThumbnail(): void
+    {
+        $this->resetValidation('thumbnail');
+    }
+
     public function create(): void
     {
         $this->reset(['editingId', 'name', 'slug', 'is_active', 'thumbnail', 'existingThumbnail', 'existingThumbnailUrl', 'removeThumbnail', 'slugManuallyEdited']);
@@ -110,7 +115,13 @@ new #[Title('Kategori')] #[Layout('layouts::admin')] class extends Component {
 
     public function clearThumbnail(): void
     {
-        $this->reset('thumbnail');
+        if ($this->thumbnail !== null) {
+            $this->reset('thumbnail');
+            $this->resetValidation('thumbnail');
+
+            return;
+        }
+
         $this->removeThumbnail = true;
     }
 
@@ -271,18 +282,22 @@ new #[Title('Kategori')] #[Layout('layouts::admin')] class extends Component {
             <div>
                 <flux:label>Gambar Kategori</flux:label>
 
-                @php $previewUrl = $thumbnail ? $thumbnail->temporaryUrl() : (! $removeThumbnail ? $existingThumbnailUrl : null); @endphp
+                @php $previewUrl = $thumbnail ? ($thumbnail->isPreviewable() ? $thumbnail->temporaryUrl() : null) : (! $removeThumbnail ? $existingThumbnailUrl : null); @endphp
 
-                @if ($previewUrl)
+                @if ($previewUrl || $thumbnail)
                     <div class="mt-2 flex items-center gap-3">
-                        <img src="{{ $previewUrl }}" alt="" class="size-16 shrink-0 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />
+                        @if ($previewUrl)
+                            <img src="{{ $previewUrl }}" alt="Pratinjau gambar kategori" class="size-16 shrink-0 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />
+                        @else
+                            <div class="grid size-16 shrink-0 place-items-center rounded-lg bg-red-50 text-center text-[11px] font-medium leading-tight text-red-700 dark:bg-red-500/10 dark:text-red-400">Bukan gambar</div>
+                        @endif
                         <flux:button type="button" size="xs" variant="subtle" wire:click="clearThumbnail" class="cursor-pointer">Hapus gambar</flux:button>
                     </div>
                 @endif
 
                 <div class="mt-2">
                     <flux:input type="file" wire:model="thumbnail" accept="image/jpeg,image/png,image/webp" />
-                    <div wire:loading wire:target="thumbnail" class="mt-1 text-xs text-primary">Mengunggah & memproses gambar…</div>
+                    <x-admin.upload-progress />
                     <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">JPG/PNG/WebP ≤5MB.</p>
                     <flux:error name="thumbnail" />
                 </div>
@@ -291,7 +306,7 @@ new #[Title('Kategori')] #[Layout('layouts::admin')] class extends Component {
             <flux:checkbox wire:model="is_active" label="Aktif" />
             <div class="grid grid-cols-2 gap-2">
                 <flux:modal.close><flux:button variant="outline" class="w-full">Batal</flux:button></flux:modal.close>
-                <flux:button type="submit" variant="primary" :loading="false" class="w-full"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
+                <flux:button type="submit" variant="primary" :loading="false" class="w-full" x-data="uploadGuard" x-bind:disabled="uploading"><span wire:loading.remove wire:target="save">Simpan</span><span wire:loading wire:target="save">Memproses...</span></flux:button>
             </div>
         </form>
     </flux:modal>

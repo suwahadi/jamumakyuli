@@ -295,7 +295,8 @@ class TestimonialPhotoTest extends TestCase
     public function test_save_waits_for_photo_upload(): void
     {
         $this->adminPage()
-            ->assertSeeHtml('wire:target="photo, save"');
+            ->assertSeeHtml('x-data="uploadGuard" x-bind:disabled="uploading"')
+            ->assertDontSeeHtml('wire:target="photo, save"');
     }
 
     public function test_admin_list_shows_status_and_order(): void

@@ -383,6 +383,47 @@ document.addEventListener('alpine:init', () => {
     }))
 })
 
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('uploadGuard', () => {
+        let scope = null
+        let listeners = []
+
+        return {
+            uploads: 0,
+            progress: 0,
+
+            get uploading() {
+                return this.uploads > 0
+            },
+
+            init() {
+                scope = this.$el.closest('form') ?? this.$el
+                listeners = [
+                    ['livewire-upload-start', () => {
+                        this.uploads++
+                        this.progress = 0
+                    }],
+                    ['livewire-upload-progress', (event) => {
+                        this.progress = event.detail.progress
+                    }],
+                    ['livewire-upload-finish', () => this.settle()],
+                    ['livewire-upload-error', () => this.settle()],
+                    ['livewire-upload-cancel', () => this.settle()],
+                ]
+                listeners.forEach(([name, listener]) => scope.addEventListener(name, listener))
+            },
+
+            settle() {
+                this.uploads = Math.max(0, this.uploads - 1)
+            },
+
+            destroy() {
+                listeners.forEach(([name, listener]) => scope?.removeEventListener(name, listener))
+            },
+        }
+    })
+})
+
 let dariSalinanKembali = false
 
 document.addEventListener('livewire:navigate', (event) => {
