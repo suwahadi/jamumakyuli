@@ -462,6 +462,8 @@ new #[Layout('layouts::storefront')] class extends Component
         </div>
     </section>
 
+    <livewire:pages::storefront.product-reviews :product="$product" />
+
     <div x-data="{ open: false }" x-cloak @cart-added.window="open = true">
         <div x-show="open" class="fixed inset-0 z-[120] flex items-center justify-center p-4"
              x-transition.opacity.duration.200ms

@@ -4,6 +4,7 @@ use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\Payment\MidtransNotificationController;
 use App\Http\Controllers\Payment\PaymentRedirectController;
 use App\Http\Controllers\PaymentProofController;
+use App\Http\Controllers\ReviewLoginController;
 use App\Http\Middleware\EnsureMidtransEnabled;
 use App\Models\Order;
 use App\Models\Page;
@@ -14,6 +15,7 @@ Route::livewire('/', 'pages::storefront.home')->name('home');
 Route::livewire('/products', 'pages::storefront.catalog')->name('products.index');
 Route::livewire('/product/{product:slug}', 'pages::storefront.product')
     ->name('products.show');
+Route::get('/product/{product:slug}/review-login', ReviewLoginController::class)->name('products.reviews.login');
 Route::livewire('/cart', 'pages::storefront.cart')->name('cart.index');
 Route::livewire('/wishlist', 'pages::storefront.wishlist')->name('wishlist.index');
 Route::livewire('/checkout', 'pages::storefront.checkout')->name('checkout');
