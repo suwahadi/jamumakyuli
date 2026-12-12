@@ -84,8 +84,9 @@ class ReviewSeeder extends Seeder
         }
 
         $price = (int) ($product->variants->first()?->price ?? $product->effective_price);
+        $bodies = collect(self::BODIES)->shuffle()->values();
 
-        foreach ($buyers->random($count) as $buyer) {
+        foreach ($buyers->random($count)->values() as $index => $buyer) {
             $reviewedAt = now()->subDays(fake()->numberBetween(1, 120))->setTime(fake()->numberBetween(7, 21), fake()->numberBetween(0, 59));
 
             $order = Order::factory()->delivered()->create([
@@ -112,7 +113,7 @@ class ReviewSeeder extends Seeder
                 'user_id' => $buyer->id,
                 'order_id' => $order->id,
                 'rating' => fake()->randomElement(self::RATINGS),
-                'body' => fake()->randomElement(self::BODIES),
+                'body' => $bodies[$index % $bodies->count()],
                 'is_visible' => ! fake()->boolean(10),
             ]);
 

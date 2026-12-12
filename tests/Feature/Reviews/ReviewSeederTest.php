@@ -79,6 +79,17 @@ class ReviewSeederTest extends TestCase
         $this->assertCount(ReviewImage::query()->count(), Storage::disk('public')->allFiles('reviews'));
     }
 
+    public function test_review_bodies_do_not_repeat_within_a_product(): void
+    {
+        Product::factory()->inStock()->count(8)->create();
+
+        $this->seed(ReviewSeeder::class);
+
+        foreach (Review::query()->get()->groupBy('product_id') as $reviews) {
+            $this->assertSame($reviews->count(), $reviews->pluck('body')->unique()->count());
+        }
+    }
+
     public function test_skips_inactive_products(): void
     {
         $inactive = Product::factory()->inStock()->create();
