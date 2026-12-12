@@ -25,6 +25,8 @@ final class ReviewService
 
     private const FOLDER = 'reviews';
 
+    public function __construct(private readonly WebNotificationService $notifications) {}
+
     public function canReview(User $user, Product $product): bool
     {
         return $this->deliveredPurchases($user, $product)->exists();
@@ -88,7 +90,10 @@ final class ReviewService
             throw $exception;
         }
 
-        return $review->load('images');
+        $review->load(['images', 'product']);
+        $this->notifications->reviewCreated($review);
+
+        return $review;
     }
 
     public function updateByAuthor(Review $review, User $author, array $data, array $newPhotos = [], array $removeImageIds = []): Review

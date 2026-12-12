@@ -2,6 +2,7 @@
 
 use App\Enums\NotificationType;
 use App\Models\Order;
+use App\Models\Review;
 use Flux\Flux;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -23,6 +24,14 @@ new #[Title('Notifikasi')] #[Layout('layouts::admin')] class extends Component {
         if ($property === 'filter') {
             $this->resetPage();
         }
+    }
+
+    #[Computed]
+    public function ulasanAda(): array
+    {
+        $ids = collect($this->notifications->items())->pluck('data.review_id')->filter()->unique()->all();
+
+        return Review::query()->whereKey($ids)->pluck('id')->flip()->all();
     }
 
     #[Computed]
@@ -55,6 +64,20 @@ new #[Title('Notifikasi')] #[Layout('layouts::admin')] class extends Component {
 
         $this->dispatch('notifications-updated');
         unset($this->notifications, $this->unreadCount);
+
+        $reviewId = $notification?->data['review_id'] ?? null;
+
+        if ($reviewId !== null) {
+            if (! Review::query()->whereKey($reviewId)->exists()) {
+                Flux::toast(variant: 'warning', text: 'Ulasan ini sudah dihapus.');
+
+                return;
+            }
+
+            $this->redirect(route('admin.reviews.index', ['review' => $reviewId]), navigate: true);
+
+            return;
+        }
 
         $orderNumber = $notification?->data['order_number'] ?? null;
 
@@ -132,7 +155,7 @@ new #[Title('Notifikasi')] #[Layout('layouts::admin')] class extends Component {
                 <thead>
                     <tr class="border-y border-gray-100 bg-gray-50/60 text-left font-display text-xs font-bold uppercase tracking-wide text-gray-400 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-400">
                         <th class="px-5 py-3.5 sm:px-6">Notifikasi</th>
-                        <th class="px-3 py-3.5">Pesanan</th>
+                        <th class="px-3 py-3.5">Terkait</th>
                         <th class="px-3 py-3.5">Status</th>
                         <th class="px-3 py-3.5">Waktu</th>
                         <th class="px-3 py-3.5 text-right sm:px-6">Aksi</th>
@@ -153,7 +176,11 @@ new #[Title('Notifikasi')] #[Layout('layouts::admin')] class extends Component {
                                 </div>
                             </td>
                             <td class="whitespace-nowrap px-3 py-3.5">
-                                @if (! empty($data['order_number']) && isset($this->pesananAda[$data['order_number']]))
+                                @if (! empty($data['review_id']) && isset($this->ulasanAda[$data['review_id']]))
+                                    <a href="{{ route('admin.reviews.index', ['review' => $data['review_id']]) }}" wire:navigate class="text-xs font-semibold text-brand-green hover:underline dark:text-zinc-100">Lihat ulasan</a>
+                                @elseif (! empty($data['review_id']))
+                                    <span class="text-xs text-gray-500 dark:text-zinc-400">Ulasan sudah dihapus</span>
+                                @elseif (! empty($data['order_number']) && isset($this->pesananAda[$data['order_number']]))
                                     <a href="{{ route('admin.orders.show', $data['order_number']) }}" wire:navigate class="font-mono text-xs font-semibold text-brand-green hover:underline dark:text-zinc-100">{{ $data['order_number'] }}</a>
                                 @elseif (! empty($data['order_number']))
                                     <span class="font-mono text-xs text-gray-500 dark:text-zinc-400">{{ $data['order_number'] }}</span>

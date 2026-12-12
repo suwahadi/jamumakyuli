@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Models\Order;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -49,6 +50,16 @@ class NotificationBell extends Component
 
         $this->dispatch('notifications-updated');
         $this->refreshState();
+
+        $reviewId = $notification?->data['review_id'] ?? null;
+
+        if ($reviewId !== null) {
+            if ($user->isAdmin() && Review::query()->whereKey($reviewId)->exists()) {
+                $this->redirect(route('admin.reviews.index', ['review' => $reviewId]), navigate: true);
+            }
+
+            return;
+        }
 
         $orderNumber = $notification?->data['order_number'] ?? null;
 

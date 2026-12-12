@@ -6,11 +6,13 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\Order;
+use App\Models\Review;
 use App\Models\User;
 use App\Notifications\NewOrderNotification;
 use App\Notifications\OrderPaidNotification;
 use App\Notifications\PaymentAlertNotification;
 use App\Notifications\PaymentProofUploadedNotification;
+use App\Notifications\ReviewCreatedNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -39,6 +41,11 @@ final class WebNotificationService
     public function paymentProofUploaded(Order $order): void
     {
         $this->send($this->admins(), new PaymentProofUploadedNotification($order));
+    }
+
+    public function reviewCreated(Review $review): void
+    {
+        $this->send($this->admins(), new ReviewCreatedNotification($review));
     }
 
     private function send(Collection $recipients, object $notification): void
