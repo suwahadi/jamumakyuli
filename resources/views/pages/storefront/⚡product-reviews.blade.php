@@ -24,6 +24,13 @@ new class extends Component {
 
     public array $removeImageIds = [];
 
+    public bool $autoOpen = false;
+
+    public function mount(): void
+    {
+        $this->autoOpen = request()->query('review') === 'write' && ($this->ownReview !== null || $this->canWrite);
+    }
+
     #[Computed]
     public function summary(): array
     {
@@ -84,7 +91,7 @@ new class extends Component {
             return;
         }
 
-        $this->reset(['photos', 'removeImageIds']);
+        $this->reset(['photos', 'removeImageIds', 'autoOpen']);
         $this->rating = $own?->rating ?? 0;
         $this->body = $own?->body ?? '';
         $this->resetValidation();
@@ -169,6 +176,9 @@ new class extends Component {
 @endphp
 
 <section id="reviews" class="mt-12 scroll-mt-24">
+    @if ($autoOpen)
+        <div data-review-autoopen x-data x-init="$nextTick(() => { $root.closest('#reviews')?.scrollIntoView({ behavior: 'smooth' }); $wire.openForm() })"></div>
+    @endif
     <h2 class="sec-tick mb-5 font-display text-[16px] font-semibold tracking-tight text-brand-dark dark:text-zinc-100 md:text-[19px]">{{ __('ULASAN PEMBELI') }}</h2>
     <div class="rounded-xl border border-line bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <div class="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-10">

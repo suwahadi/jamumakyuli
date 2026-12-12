@@ -2,7 +2,9 @@
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Models\Review;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -15,6 +17,20 @@ new #[Title('Detail Pesanan')] #[Layout('layouts::app')] class extends Component
         Gate::authorize('view', $order);
 
         $this->order = $order->load('items.product', 'items.variant');
+    }
+
+    #[Computed]
+    public function reviewedProductIds(): array
+    {
+        if ($this->order->status !== OrderStatus::DELIVERED) {
+            return [];
+        }
+
+        return Review::query()
+            ->where('user_id', auth()->id())
+            ->whereIn('product_id', $this->order->items->pluck('product_id'))
+            ->pluck('product_id')
+            ->all();
     }
 }; ?>
 
@@ -85,6 +101,14 @@ new #[Title('Detail Pesanan')] #[Layout('layouts::app')] class extends Component
                                 <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Catatan Custom: {{ $item->custom_text }}</p>
                             @endif
                             <p class="mt-0.5 font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ rupiah($item->price) }} &times; {{ $item->quantity }}</p>
+                            @if ($order->status === OrderStatus::DELIVERED && $item->product?->is_active)
+                                @php $reviewed = in_array($item->product_id, $this->reviewedProductIds, true); @endphp
+                                <a href="{{ route('products.show', $item->product->slug) }}?review=write#reviews"
+                                   class="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-md border border-brand-green px-3 text-xs font-bold text-brand-green transition hover:bg-brand-green hover:text-white dark:border-emerald-400 dark:text-emerald-400 dark:hover:bg-emerald-400 dark:hover:text-zinc-900">
+                                    <svg class="h-3.5 w-3.5" aria-hidden="true"><use href="#i-star"/></svg>
+                                    {{ $reviewed ? 'Ubah Ulasan' : 'Tulis Ulasan' }}
+                                </a>
+                            @endif
                         </div>
                         <span class="shrink-0 font-mono font-bold text-zinc-900 dark:text-white">{{ rupiah($item->total) }}</span>
                     </div>
