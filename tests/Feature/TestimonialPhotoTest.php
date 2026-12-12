@@ -182,48 +182,48 @@ class TestimonialPhotoTest extends TestCase
         }
     }
 
-    public function test_upload_fills_remaining_slots_up_to_twelve(): void
+    public function test_upload_fills_remaining_slots_up_to_eighteen(): void
     {
-        $this->seedTestimonials(10);
+        $this->seedTestimonials(16);
 
         $this->adminPage()
             ->set('photos', [$this->photo('a.jpg'), $this->photo('b.jpg')])
             ->call('addPhotos')
             ->assertHasNoErrors();
 
-        $this->assertSame(12, Testimonial::query()->count());
+        $this->assertSame(18, Testimonial::query()->count());
     }
 
-    public function test_upload_beyond_twelve_is_rejected_entirely(): void
+    public function test_upload_beyond_eighteen_is_rejected_entirely(): void
     {
-        $this->seedTestimonials(11);
+        $this->seedTestimonials(17);
 
         $page = $this->adminPage()
             ->set('photos', [$this->photo('a.jpg'), $this->photo('b.jpg')])
             ->call('addPhotos')
             ->assertHasErrors('photos');
 
-        $page->assertSee('Maksimal 12 testimoni. Sisa slot 1.');
-        $this->assertSame(11, Testimonial::query()->count());
+        $page->assertSee('Maksimal 18 testimoni. Sisa slot 1.');
+        $this->assertSame(17, Testimonial::query()->count());
         $this->assertSame([], Storage::disk('public')->allFiles('testimonials'));
     }
 
     public function test_upload_when_full_asks_to_delete_first(): void
     {
-        $this->seedTestimonials(12);
+        $this->seedTestimonials(18);
 
         $this->adminPage()
             ->set('photos', [$this->photo()])
             ->call('addPhotos')
             ->assertHasErrors('photos')
-            ->assertSee('Maksimal 12 testimoni. Hapus salah satu dahulu.');
+            ->assertSee('Maksimal 18 testimoni. Hapus salah satu dahulu.');
 
-        $this->assertSame(12, Testimonial::query()->count());
+        $this->assertSame(18, Testimonial::query()->count());
     }
 
     public function test_service_enforces_limit(): void
     {
-        $this->seedTestimonials(12);
+        $this->seedTestimonials(18);
 
         $this->expectException(BusinessRuleException::class);
 
@@ -234,7 +234,7 @@ class TestimonialPhotoTest extends TestCase
     {
         $this->seedTestimonials(3);
 
-        $this->adminPage()->assertSee('3 / 12');
+        $this->adminPage()->assertSee('3 / 18');
     }
 
     public function test_upload_form_does_not_shadow_livewire_upload_api(): void

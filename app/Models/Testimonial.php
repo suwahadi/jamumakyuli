@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 class Testimonial extends Model
 {
-    public const MAX_ITEMS = 12;
+    public const MAX_ITEMS = 18;
 
     protected $fillable = [
         'name',
