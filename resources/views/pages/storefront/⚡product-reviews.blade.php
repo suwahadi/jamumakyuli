@@ -1,15 +1,28 @@
 <?php
 
+use App\Exceptions\BusinessRuleException;
 use App\Models\Product;
 use App\Models\Review;
 use App\Services\ReviewService;
+use Flux\Flux;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 new class extends Component {
+    use WithFileUploads;
+
     public Product $product;
 
     public int $perPage = 5;
+
+    public int $rating = 0;
+
+    public string $body = '';
+
+    public array $photos = [];
+
+    public array $removeImageIds = [];
 
     #[Computed]
     public function summary(): array
@@ -61,6 +74,90 @@ new class extends Component {
     {
         $this->perPage += 5;
         unset($this->reviews);
+    }
+
+    public function openForm(): void
+    {
+        $own = $this->ownReview;
+
+        if ($own === null && ! $this->canWrite) {
+            return;
+        }
+
+        $this->reset(['photos', 'removeImageIds']);
+        $this->rating = $own?->rating ?? 0;
+        $this->body = $own?->body ?? '';
+        $this->resetValidation();
+        Flux::modal('review-form')->show();
+    }
+
+    public function updatedPhotos(): void
+    {
+        $this->resetValidation('photos');
+    }
+
+    public function removeNewPhoto(int $index): void
+    {
+        unset($this->photos[$index]);
+        $this->photos = array_values($this->photos);
+        $this->resetValidation(['photos', 'photos.*']);
+    }
+
+    public function toggleRemoveImage(int $imageId): void
+    {
+        $this->removeImageIds = in_array($imageId, $this->removeImageIds, true)
+            ? array_values(array_diff($this->removeImageIds, [$imageId]))
+            : [...$this->removeImageIds, $imageId];
+        $this->resetValidation('photos');
+    }
+
+    public function save(ReviewService $service): void
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $this->body = trim($this->body);
+
+        $this->validate(
+            [...Review::contentRules(), 'photos' => ['array'], 'photos.*' => Review::photoRules()],
+            ['rating.required' => 'Pilih bintang 1 sampai 5.', 'rating.between' => 'Pilih bintang 1 sampai 5.'],
+            ['rating' => 'bintang', 'body' => 'ulasan', 'photos.*' => 'foto'],
+        );
+
+        $own = $this->ownReview;
+        $remaining = $own ? $own->images->whereNotIn('id', $this->removeImageIds)->count() : 0;
+
+        if ($remaining + count($this->photos) > Review::MAX_PHOTOS) {
+            $this->addError('photos', ReviewService::TOO_MANY_PHOTOS_MESSAGE);
+
+            return;
+        }
+
+        $data = ['rating' => $this->rating, 'body' => $this->body];
+
+        try {
+            if ($own) {
+                $service->updateByAuthor($own, $user, $data, $this->photos, $this->removeImageIds);
+            } else {
+                $service->create($user, $this->product, $data, $this->photos);
+            }
+        } catch (BusinessRuleException $exception) {
+            $this->addError($exception->getMessage() === ReviewService::TOO_MANY_PHOTOS_MESSAGE ? 'photos' : 'review', $exception->getMessage());
+
+            return;
+        } catch (RuntimeException $exception) {
+            $this->addError('photos', $exception->getMessage());
+
+            return;
+        }
+
+        Flux::modal('review-form')->close();
+        $this->reset(['rating', 'body', 'photos', 'removeImageIds']);
+        unset($this->ownReview, $this->reviews, $this->summary, $this->canWrite);
+        Flux::toast(variant: 'success', text: $own ? __('Ulasan diperbarui.') : __('Ulasan terkirim.'));
     }
 }; ?>
 
@@ -160,4 +257,81 @@ new class extends Component {
             </div>
         @endif
     </div>
+
+    @auth
+        <flux:modal name="review-form" class="w-full md:w-[32rem]">
+            <form wire:submit="save" class="space-y-5">
+                <div>
+                    <flux:heading size="lg">{{ $own ? __('Ubah Ulasan') : __('Tulis Ulasan') }}</flux:heading>
+                    <flux:subheading>{{ $product->name }}</flux:subheading>
+                </div>
+
+                <flux:error name="review" />
+
+                <div x-data="{ rating: $wire.entangle('rating') }">
+                    <flux:label>{{ __('Bintang') }}</flux:label>
+                    <div class="mt-1.5 flex items-center gap-1" role="radiogroup" aria-label="{{ __('Bintang') }}">
+                        @for ($n = 1; $n <= 5; $n++)
+                            <button type="button" role="radio" @click="rating = {{ $n }}" aria-label="{{ __(':n bintang', ['n' => $n]) }}"
+                                    aria-checked="{{ $rating === $n ? 'true' : 'false' }}" x-bind:aria-checked="rating === {{ $n }} ? 'true' : 'false'"
+                                    class="grid size-11 cursor-pointer place-items-center rounded-md transition hover:bg-gray-100 dark:hover:bg-zinc-800">
+                                <svg class="size-8 transition-colors {{ $n <= $rating ? 'text-brand-turmeric' : 'text-gray-300 dark:text-zinc-600' }}"
+                                     x-bind:class="{{ $n }} <= rating ? 'text-brand-turmeric' : 'text-gray-300 dark:text-zinc-600'" aria-hidden="true"><use href="#i-star"/></svg>
+                            </button>
+                        @endfor
+                    </div>
+                    <flux:error name="rating" />
+                </div>
+
+                <div x-data="{ length: {{ mb_strlen($body) }} }">
+                    <flux:textarea wire:model="body" :label="__('Ulasan')" :placeholder="__('Ceritakan pengalaman Anda dengan produk ini')" rows="4" maxlength="1000"
+                                   x-on:input="length = $event.target.value.length" />
+                    <p class="mt-1 text-right text-xs tabular-nums text-gray-500 dark:text-zinc-400"><span x-text="length">{{ mb_strlen($body) }}</span>/1000</p>
+                </div>
+
+                <div>
+                    <flux:label>{{ __('Foto (maksimal 3)') }}</flux:label>
+                    @php $existingImages = $own?->images ?? collect(); @endphp
+                    @if ($existingImages->isNotEmpty() || $photos)
+                        <div class="mt-2 grid grid-cols-3 gap-2">
+                            @foreach ($existingImages as $image)
+                                @php $marked = in_array($image->id, $removeImageIds, true); @endphp
+                                <div class="relative" wire:key="existing-photo-{{ $image->id }}">
+                                    <img src="{{ $image->url }}" alt="{{ __('Foto ulasan :nomor', ['nomor' => $loop->iteration]) }}" @class(['aspect-square w-full rounded-lg border border-line object-cover dark:border-zinc-700', 'opacity-40' => $marked]) />
+                                    <button type="button" wire:click="toggleRemoveImage({{ $image->id }})" aria-pressed="{{ $marked ? 'true' : 'false' }}"
+                                            class="absolute inset-x-1 bottom-1 min-h-8 cursor-pointer rounded-md px-2 text-xs font-semibold {{ $marked ? 'bg-white/90 text-gray-700' : 'bg-red-700/90 text-white' }}">
+                                        {{ $marked ? __('Batal hapus') : __('Hapus') }}
+                                    </button>
+                                </div>
+                            @endforeach
+                            @foreach ($photos as $index => $upload)
+                                <div class="relative" wire:key="new-photo-{{ $index }}-{{ $upload->getFilename() }}">
+                                    @if ($upload->isPreviewable())
+                                        <img src="{{ $upload->temporaryUrl() }}" alt="{{ __('Pratinjau foto :nomor', ['nomor' => $index + 1]) }}" class="aspect-square w-full rounded-lg border border-line object-cover dark:border-zinc-700" />
+                                    @else
+                                        <div class="grid aspect-square w-full place-items-center rounded-lg bg-red-50 text-xs font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{{ __('Bukan gambar') }}</div>
+                                    @endif
+                                    <button type="button" wire:click="removeNewPhoto({{ $index }})" aria-label="{{ __('Batalkan foto :nomor', ['nomor' => $index + 1]) }}"
+                                            class="absolute right-1 top-1 grid size-8 cursor-pointer place-items-center rounded-full bg-black/60 text-white transition hover:bg-black/80">
+                                        <flux:icon.x-mark variant="micro" class="size-4" />
+                                    </button>
+                                    <flux:error name="photos.{{ $index }}" />
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="mt-2">
+                        <flux:input type="file" wire:model="photos" multiple accept="image/jpeg,image/png,image/webp" />
+                        <x-admin.upload-progress />
+                    </div>
+                    <flux:error name="photos" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <flux:modal.close><flux:button type="button" variant="outline" class="w-full cursor-pointer">{{ __('Batal') }}</flux:button></flux:modal.close>
+                    <flux:button type="submit" variant="primary" class="w-full cursor-pointer" :loading="false" x-data="uploadGuard" x-bind:disabled="uploading"><span wire:loading.remove wire:target="save">{{ $own ? __('Simpan') : __('Kirim Ulasan') }}</span><span wire:loading wire:target="save">{{ __('Memproses...') }}</span></flux:button>
+                </div>
+            </form>
+        </flux:modal>
+    @endauth
 </section>
