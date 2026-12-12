@@ -1,16 +1,20 @@
 <?php
 
 use App\Exceptions\BusinessRuleException;
+use App\Exceptions\ImageProcessingException;
 use App\Models\Product;
 use App\Models\Review;
 use App\Services\ReviewService;
 use Flux\Flux;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
 new class extends Component {
-    use WithFileUploads;
+    use WithFileUploads {
+        _startUpload as protected startPhotoUpload;
+    }
 
     public Product $product;
 
@@ -81,6 +85,14 @@ new class extends Component {
     {
         $this->perPage += 5;
         unset($this->reviews);
+    }
+
+    #[Renderless]
+    public function _startUpload($name, $fileInfo, $isMultiple): void
+    {
+        abort_unless($this->ownReview !== null || $this->canWrite, 403);
+
+        $this->startPhotoUpload($name, $fileInfo, $isMultiple);
     }
 
     public function openForm(): void
@@ -155,7 +167,7 @@ new class extends Component {
             $this->addError($exception->getMessage() === ReviewService::TOO_MANY_PHOTOS_MESSAGE ? 'photos' : 'review', $exception->getMessage());
 
             return;
-        } catch (RuntimeException $exception) {
+        } catch (ImageProcessingException $exception) {
             $this->addError('photos', $exception->getMessage());
 
             return;

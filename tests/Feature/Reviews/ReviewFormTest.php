@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\ReviewService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -217,6 +218,59 @@ class ReviewFormTest extends TestCase
             ->assertHasErrors('review');
 
         $this->assertSame(0, Review::query()->count());
+    }
+
+    public function test_guest_cannot_start_photo_upload(): void
+    {
+        Livewire::test('pages::storefront.product-reviews', ['product' => $this->product])
+            ->call('_startUpload', 'photos', [['name' => 'a.jpg', 'size' => 2048, 'type' => 'image/jpeg']], true)
+            ->assertForbidden()
+            ->assertNotDispatched('upload:generatedSignedUrl');
+    }
+
+    public function test_ineligible_user_cannot_start_photo_upload(): void
+    {
+        $this->form(User::factory()->create())
+            ->call('_startUpload', 'photos', [['name' => 'a.jpg', 'size' => 2048, 'type' => 'image/jpeg']], true)
+            ->assertForbidden()
+            ->assertNotDispatched('upload:generatedSignedUrl');
+    }
+
+    public function test_eligible_buyer_can_start_photo_upload(): void
+    {
+        $this->form($this->buyer())
+            ->call('_startUpload', 'photos', [['name' => 'a.jpg', 'size' => 2048, 'type' => 'image/jpeg']], true)
+            ->assertDispatched('upload:generatedSignedUrl');
+    }
+
+    public function test_database_error_is_not_shown_as_photo_error(): void
+    {
+        Review::creating(function (): void {
+            throw new QueryException('mysql', 'insert into reviews', [], new \Exception('SQLSTATE[HY000]: koneksi putus'));
+        });
+
+        $this->expectException(QueryException::class);
+
+        $this->form($this->buyer())
+            ->set('rating', 5)
+            ->set('body', 'Rasanya enak dan segar sekali')
+            ->set('photos', [$this->photo('a.jpg')])
+            ->call('save');
+    }
+
+    public function test_unreadable_image_shows_inline_photo_error(): void
+    {
+        $corrupt = UploadedFile::fake()->createWithContent('rusak.jpg', "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00".str_repeat("\x00", 256));
+
+        $this->form($this->buyer())
+            ->set('rating', 5)
+            ->set('body', 'Rasanya enak dan segar sekali')
+            ->set('photos', [$corrupt])
+            ->call('save')
+            ->assertHasErrors('photos');
+
+        $this->assertSame(0, Review::query()->count());
+        $this->assertSame([], Storage::disk('public')->allFiles('reviews'));
     }
 
     public function test_form_locks_submit_while_uploading(): void

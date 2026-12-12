@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Exceptions\ImageProcessingException;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 final class ImageWebp
 {
@@ -26,14 +26,14 @@ final class ImageWebp
         $realPath = $file->getRealPath();
 
         if ($realPath === false || ! is_file($realPath)) {
-            throw new RuntimeException('Berkas gambar tidak dapat dibaca.');
+            throw new ImageProcessingException('Berkas gambar tidak dapat dibaca.');
         }
 
         $info = @getimagesize($realPath);
         $type = $info[2] ?? null;
 
         if (! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) {
-            throw new RuntimeException('Format gambar tidak didukung. Gunakan JPG, PNG, atau WebP.');
+            throw new ImageProcessingException('Format gambar tidak didukung. Gunakan JPG, PNG, atau WebP.');
         }
 
         self::ensureMemoryFor((int) $info[0], (int) $info[1]);
@@ -79,7 +79,7 @@ final class ImageWebp
     private static function decode(int $type, string $path): GdImage
     {
         set_error_handler(static function (): never {
-            throw new RuntimeException('Gagal memproses gambar.');
+            throw new ImageProcessingException('Gagal memproses gambar.');
         });
 
         try {
@@ -94,7 +94,7 @@ final class ImageWebp
         }
 
         if (! $image instanceof GdImage) {
-            throw new RuntimeException('Gagal memproses gambar.');
+            throw new ImageProcessingException('Gagal memproses gambar.');
         }
 
         return $image;
