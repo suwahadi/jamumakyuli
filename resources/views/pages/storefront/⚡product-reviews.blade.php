@@ -258,7 +258,7 @@ new class extends Component {
         @endif
     </div>
 
-    @auth
+    @if ($own || $this->canWrite)
         <flux:modal name="review-form" class="w-full md:w-[32rem]">
             <form wire:submit="save" class="space-y-5">
                 <div>
@@ -333,5 +333,5 @@ new class extends Component {
                 </div>
             </form>
         </flux:modal>
-    @endauth
+    @endif
 </section>
