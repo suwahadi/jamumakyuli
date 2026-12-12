@@ -22,6 +22,7 @@ Route::middleware(['auth', 'admin', BlockDisabledPages::class])->prefix('admin')
     Route::livewire('pages', 'pages::admin.pages.index')->name('pages.index');
     Route::livewire('slides', 'pages::admin.slides.index')->name('slides.index');
     Route::livewire('testimonials', 'pages::admin.testimonials.index')->name('testimonials.index');
+    Route::livewire('reviews', 'pages::admin.reviews.index')->name('reviews.index');
     Route::livewire('about-images', 'pages::admin.about-images.index')->name('about-images.index');
     Route::livewire('settings', 'pages::admin.settings')->name('settings');
 

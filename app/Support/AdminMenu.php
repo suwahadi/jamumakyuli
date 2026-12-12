@@ -77,6 +77,7 @@ class AdminMenu
                 ['label' => 'Halaman', 'icon' => 'i-file-text', 'route' => 'admin.pages.index'],
                 ['label' => 'Slide Hero', 'icon' => 'i-image', 'route' => 'admin.slides.index'],
                 ['label' => 'Testimoni', 'icon' => 'i-quote', 'route' => 'admin.testimonials.index'],
+                ['label' => 'Ulasan', 'icon' => 'i-star', 'route' => 'admin.reviews.index'],
                 ['label' => 'Sekilas Tentang', 'icon' => 'i-grid', 'route' => 'admin.about-images.index'],
             ]],
 
