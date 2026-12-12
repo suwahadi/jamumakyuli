@@ -70,4 +70,12 @@ class OrderFactory extends Factory
             'paid_at' => now(),
         ]);
     }
+
+    public function delivered(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => OrderStatus::DELIVERED,
+            'paid_at' => now(),
+        ]);
+    }
 }

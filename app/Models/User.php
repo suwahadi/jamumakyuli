@@ -28,6 +28,13 @@ class User extends Authenticatable implements PasskeyUser
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user): void {
+            $user->reviews()->get()->each->delete();
+        });
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::ADMIN;
@@ -36,6 +43,11 @@ class User extends Authenticatable implements PasskeyUser
     public function wishlists(): HasMany
     {
         return $this->hasMany(Wishlist::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 
     public function initials(): string

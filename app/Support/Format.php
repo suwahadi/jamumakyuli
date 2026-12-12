@@ -17,4 +17,9 @@ class Format
     {
         return Carbon::parse($date)->locale('id')->isoFormat('dddd, D MMM YYYY HH:mm');
     }
+
+    public static function tanggalSingkat(mixed $date): string
+    {
+        return Carbon::parse($date)->locale('id')->isoFormat('D MMM YYYY');
+    }
 }
