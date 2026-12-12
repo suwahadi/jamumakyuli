@@ -278,25 +278,23 @@ new class extends Component {
 
                 <flux:error name="review" />
 
-                <div x-data="{ rating: $wire.entangle('rating') }">
+                <div>
                     <flux:label>{{ __('Bintang') }}</flux:label>
-                    <div class="mt-1.5 flex items-center gap-1" role="radiogroup" aria-label="{{ __('Bintang') }}">
+                    <div class="mt-1.5 flex items-center gap-1" role="radiogroup" aria-label="{{ __('Bintang') }}" wire:ignore x-data>
                         @for ($n = 1; $n <= 5; $n++)
-                            <button type="button" role="radio" @click="rating = {{ $n }}" aria-label="{{ __(':n bintang', ['n' => $n]) }}"
-                                    aria-checked="{{ $rating === $n ? 'true' : 'false' }}" x-bind:aria-checked="rating === {{ $n }} ? 'true' : 'false'"
+                            <button type="button" role="radio" x-on:click="$wire.rating = {{ $n }}" aria-label="{{ __(':n bintang', ['n' => $n]) }}"
+                                    x-bind:aria-checked="Number($wire.rating) === {{ $n }} ? 'true' : 'false'"
                                     class="grid size-11 cursor-pointer place-items-center rounded-md transition hover:bg-gray-100 dark:hover:bg-zinc-800">
-                                <svg class="size-8 transition-colors {{ $n <= $rating ? 'text-brand-turmeric' : 'text-gray-300 dark:text-zinc-600' }}"
-                                     x-bind:class="{{ $n }} <= rating ? 'text-brand-turmeric' : 'text-gray-300 dark:text-zinc-600'" aria-hidden="true"><use href="#i-star"/></svg>
+                                <svg class="size-8" x-bind:class="Number($wire.rating) >= {{ $n }} ? 'text-brand-turmeric' : 'text-gray-300 dark:text-zinc-600'" aria-hidden="true"><use href="#i-star"/></svg>
                             </button>
                         @endfor
                     </div>
                     <flux:error name="rating" />
                 </div>
 
-                <div x-data="{ length: {{ mb_strlen($body) }} }">
-                    <flux:textarea wire:model="body" :label="__('Ulasan')" :placeholder="__('Ceritakan pengalaman Anda dengan produk ini')" rows="4" maxlength="1000"
-                                   x-on:input="length = $event.target.value.length" />
-                    <p class="mt-1 text-right text-xs tabular-nums text-gray-500 dark:text-zinc-400"><span x-text="length">{{ mb_strlen($body) }}</span>/1000</p>
+                <div>
+                    <flux:textarea wire:model="body" :label="__('Ulasan')" :placeholder="__('Ceritakan pengalaman Anda dengan produk ini')" rows="4" maxlength="1000" />
+                    <p class="mt-1 text-right text-xs tabular-nums text-gray-500 dark:text-zinc-400"><span wire:ignore x-data x-text="String($wire.body ?? '').length">0</span>/1000</p>
                 </div>
 
                 <div>
